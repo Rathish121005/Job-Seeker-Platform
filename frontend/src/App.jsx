@@ -1,19 +1,42 @@
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+
+import { useEffect, useState } from 'react';
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router-dom';
+
 import { AuthProvider, DASHBOARD_ROUTE, useAuth } from './context/AuthContext';
+
 import Landing from './pages/Landing';
 import Signup from './pages/Signup';
 import Login from './pages/Login';
 import VerifyOTP from './pages/VerifyOTP';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+
+import Onboarding from './pages/Onboarding';
+import Profile from './pages/Profile';
+import EditProfile from './pages/EditProfile';
+
 import JobDashboard from './pages/JobDashboard';
 import JobDetails from './pages/JobDetails';
 import SavedJobs from './pages/SavedJobs';
 import MyApplications from './pages/MyApplications';
+
+import Navbar from './components/Navbar';
+import Footer from './components/Footer';
 import Loader from './components/Loader';
+import Button from './components/Button';
+import Alert from './components/Alert';
+
+import { getProfile } from './services/profileService';
+import { extractApiError } from './services/api';
 
 /**
- * Protects private routes using live session state verified by GET /api/auth/me.
+ * Protects private routes using live session state.
  */
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -31,7 +54,7 @@ const ProtectedRoute = ({ children }) => {
 };
 
 /**
- * Redirects already-authenticated users away from guest-only auth forms.
+ * Redirects authenticated users away from guest-only pages.
  */
 const GuestOnlyRoute = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -47,12 +70,92 @@ const GuestOnlyRoute = ({ children }) => {
   return children;
 };
 
+/**
+ * Checks whether the user has completed their profile.
+ */
+const ProfileCompletionGate = ({ children }) => {
+  const [status, setStatus] = useState('checking');
+  const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    getProfile()
+      .then((response) => {
+        const profile = response?.data?.profile;
+
+        if (!profile) {
+          throw new Error('The profile response did not contain a profile.');
+        }
+
+        if (active) {
+          setStatus(profile.isProfileComplete ? 'complete' : 'incomplete');
+        }
+      })
+      .catch((error) => {
+        const apiError = extractApiError(error);
+
+        if (!active) return;
+
+        if (apiError.status === 404) {
+          setStatus('incomplete');
+        } else {
+          setErrorMessage(apiError.message);
+          setStatus('error');
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (status === 'checking') {
+    return <Loader fullScreen message="Checking your profile..." />;
+  }
+
+  if (status === 'incomplete') {
+    return <Navigate to="/onboarding" replace />;
+  }
+
+  if (status === 'error') {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
+        <Navbar />
+
+        <main className="flex-1 flex items-center justify-center px-4 py-12">
+          <div className="auth-card max-w-lg w-full space-y-4">
+            <Alert
+              type="error"
+              message={`Unable to verify your profile: ${errorMessage}`}
+            />
+
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => window.location.reload()}
+            >
+              Retry
+            </Button>
+          </div>
+        </main>
+
+        <Footer />
+      </div>
+    );
+  }
+
+  return children;
+};
+
 const App = () => {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          {/* Public Routes */}
           <Route path="/" element={<Landing />} />
+
           <Route
             path="/signup"
             element={
@@ -61,6 +164,7 @@ const App = () => {
               </GuestOnlyRoute>
             }
           />
+
           <Route
             path="/login"
             element={
@@ -69,23 +173,56 @@ const App = () => {
               </GuestOnlyRoute>
             }
           />
+
           <Route path="/verify-otp" element={<VerifyOTP />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
 
-          {/* Publicly browsable Job Search & Details (Apply/Save require login) */}
+          {/* Public Job Search Routes */}
           <Route path="/jobs" element={<JobDashboard />} />
           <Route path="/jobs/:id" element={<JobDetails />} />
 
-          {/* Protected Job Management Routes */}
+          {/* Protected Profile Routes */}
+          <Route
+            path="/onboarding"
+            element={
+              <ProtectedRoute>
+                <Onboarding />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/profile/edit"
+            element={
+              <ProtectedRoute>
+                <EditProfile />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Protected Main Dashboard */}
           <Route
             path={DASHBOARD_ROUTE}
             element={
               <ProtectedRoute>
-                <JobDashboard />
+                <ProfileCompletionGate>
+                  <JobDashboard />
+                </ProfileCompletionGate>
               </ProtectedRoute>
             }
           />
+
+          {/* Protected Job Management Routes */}
           <Route
             path="/saved-jobs"
             element={
@@ -94,6 +231,7 @@ const App = () => {
               </ProtectedRoute>
             }
           />
+
           <Route
             path="/applications"
             element={
@@ -103,6 +241,7 @@ const App = () => {
             }
           />
 
+          {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
