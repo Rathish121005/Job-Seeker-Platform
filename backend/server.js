@@ -8,6 +8,9 @@ const rateLimit = require('express-rate-limit');
 
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
+const jobRoutes = require('./routes/jobRoutes');
+const applicationRoutes = require('./routes/applicationRoutes');
+const savedJobRoutes = require('./routes/savedJobRoutes');
 const { verifyOriginForCookies } = require('./middleware/authMiddleware');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
@@ -41,7 +44,7 @@ app.use('/api', verifyOriginForCookies);
 // Global API rate limiter
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 150,
+  max: 1500,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -62,6 +65,11 @@ app.get('/api/health', (_req, res) => {
 
 // Member 1 Authentication Routes
 app.use('/api/auth', authRoutes);
+
+// Member 2 Job Management Routes
+app.use('/api/jobs', jobRoutes);
+app.use('/api/applications', applicationRoutes);
+app.use('/api/saved-jobs', savedJobRoutes);
 
 // 404 and centralized error middleware
 app.use(notFound);
