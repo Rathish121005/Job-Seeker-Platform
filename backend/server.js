@@ -8,6 +8,7 @@ const rateLimit = require('express-rate-limit');
 
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
+const profileRoutes = require('./routes/profileRoutes');
 const { verifyOriginForCookies } = require('./middleware/authMiddleware');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
@@ -62,6 +63,9 @@ app.get('/api/health', (_req, res) => {
 
 // Member 1 Authentication Routes
 app.use('/api/auth', authRoutes);
+
+// Member 3 Profile and Resume Routes
+app.use('/api/profile', profileRoutes);
 
 // 404 and centralized error middleware
 app.use(notFound);
