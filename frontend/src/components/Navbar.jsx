@@ -37,6 +37,10 @@ const Navbar = () => {
     { label: 'Features', sectionId: 'features' },
   ];
 
+  const isActivePath = (path) =>
+    location.pathname === path ||
+    (path === '/jobs' && location.pathname.startsWith('/jobs/'));
+
   return (
     <header className="sticky top-0 z-40 bg-[#FFFFFF]/95 backdrop-blur-md border-b border-[#E2E8F0]">
       <nav className="section-container h-16 flex items-center justify-between">
@@ -60,24 +64,71 @@ const Navbar = () => {
         </Link>
 
         {/* Desktop Navigation & Actions */}
-        <div className="hidden md:flex items-center gap-8">
-          <div className="flex items-center gap-6">
-            {navLinks.map((item) => (
-              <button
-                key={item.sectionId}
-                type="button"
-                onClick={() => handleSectionNav(item.sectionId)}
-                className="text-[14px] font-medium text-[#64748B] hover:text-[#2563EB] transition-colors"
-              >
-                {item.label}
-              </button>
-            ))}
+        <div className="hidden md:flex items-center gap-6">
+          <div className="flex items-center gap-5">
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to={DASHBOARD_ROUTE}
+                  className={`text-[14px] font-medium transition-colors ${
+                    isActivePath(DASHBOARD_ROUTE)
+                      ? 'text-[#2563EB] font-semibold'
+                      : 'text-[#64748B] hover:text-[#2563EB]'
+                  }`}
+                >
+                  Find Jobs
+                </Link>
+                <Link
+                  to="/saved-jobs"
+                  className={`text-[14px] font-medium transition-colors ${
+                    isActivePath('/saved-jobs')
+                      ? 'text-[#2563EB] font-semibold'
+                      : 'text-[#64748B] hover:text-[#2563EB]'
+                  }`}
+                >
+                  Saved Jobs
+                </Link>
+                <Link
+                  to="/applications"
+                  className={`text-[14px] font-medium transition-colors ${
+                    isActivePath('/applications')
+                      ? 'text-[#2563EB] font-semibold'
+                      : 'text-[#64748B] hover:text-[#2563EB]'
+                  }`}
+                >
+                  My Applications
+                </Link>
+              </>
+            ) : (
+              <>
+                {navLinks.map((item) => (
+                  <button
+                    key={item.sectionId}
+                    type="button"
+                    onClick={() => handleSectionNav(item.sectionId)}
+                    className="text-[14px] font-medium text-[#64748B] hover:text-[#2563EB] transition-colors"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+                <Link
+                  to="/jobs"
+                  className={`text-[14px] font-medium transition-colors ${
+                    isActivePath('/jobs')
+                      ? 'text-[#2563EB] font-semibold'
+                      : 'text-[#64748B] hover:text-[#2563EB]'
+                  }`}
+                >
+                  Browse Jobs
+                </Link>
+              </>
+            )}
           </div>
 
           <div className="flex items-center gap-3 pl-4 border-l border-[#E2E8F0]">
             {isAuthenticated ? (
               <>
-                <span className="text-[14px] font-medium text-[#64748B] max-w-[160px] truncate">
+                <span className="text-[14px] font-medium text-[#64748B] max-w-[140px] truncate">
                   {user?.name}
                 </span>
                 <Link to={DASHBOARD_ROUTE}>
@@ -128,16 +179,51 @@ const Navbar = () => {
       {mobileOpen && (
         <div className="md:hidden bg-[#FFFFFF] border-t border-[#E2E8F0] px-4 py-4 space-y-3 shadow-card">
           <div className="flex flex-col space-y-1">
-            {navLinks.map((item) => (
-              <button
-                key={item.sectionId}
-                type="button"
-                onClick={() => handleSectionNav(item.sectionId)}
-                className="text-left px-3 py-2.5 rounded-[8px] text-[15px] font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#2563EB] transition-colors"
-              >
-                {item.label}
-              </button>
-            ))}
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to={DASHBOARD_ROUTE}
+                  onClick={() => setMobileOpen(false)}
+                  className="px-3 py-2.5 rounded-[8px] text-[15px] font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#2563EB]"
+                >
+                  Find Jobs
+                </Link>
+                <Link
+                  to="/saved-jobs"
+                  onClick={() => setMobileOpen(false)}
+                  className="px-3 py-2.5 rounded-[8px] text-[15px] font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#2563EB]"
+                >
+                  Saved Jobs
+                </Link>
+                <Link
+                  to="/applications"
+                  onClick={() => setMobileOpen(false)}
+                  className="px-3 py-2.5 rounded-[8px] text-[15px] font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#2563EB]"
+                >
+                  My Applications
+                </Link>
+              </>
+            ) : (
+              <>
+                {navLinks.map((item) => (
+                  <button
+                    key={item.sectionId}
+                    type="button"
+                    onClick={() => handleSectionNav(item.sectionId)}
+                    className="text-left px-3 py-2.5 rounded-[8px] text-[15px] font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#2563EB] transition-colors"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+                <Link
+                  to="/jobs"
+                  onClick={() => setMobileOpen(false)}
+                  className="px-3 py-2.5 rounded-[8px] text-[15px] font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#2563EB]"
+                >
+                  Browse Jobs
+                </Link>
+              </>
+            )}
           </div>
 
           <div className="pt-3 border-t border-[#E2E8F0] flex flex-col gap-2.5">
