@@ -1,6 +1,6 @@
 
 
-```markdown
+
 # Job Seeker Platform
 
 > **"Your journey matters. Your next opportunity is waiting."**
