@@ -87,9 +87,8 @@ Job-Seeker-Platform/
 │   │   ├── optionalAuth.js            # Optional auth for personalized public job views
 │   │   └── uploadMiddleware.js        # Multer upload rules for pictures & resumes
 │   ├── models/                        # Mongoose schemas (User, Profile, Job, Application, SavedJob, etc.)
+|   |── postman/                       #Postman Collection
 │   ├── routes/                        # Express route definitions (/api/auth, /api/profile, /api/jobs, etc.)
-│   ├── seeds/
-│   │   └── seedJobs.js                # Sample job listings seeder
 │   ├── services/                      # Email (Nodemailer) & Resume text/skill extraction
 │   ├── utils/                         # OTP, JWT, password validator, rule-based job matching
 │   ├── validators/                    # Express-validator chains
@@ -133,7 +132,7 @@ Job-Seeker-Platform/
 
 ### 1. Clone the Repository
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/Rathish121005/Job-Seeker-Platform.git
 cd Job-Seeker-Platform
 ```
 
