@@ -26,7 +26,7 @@ export const APPLICATION_STATUSES = [
 export const STATUS_BADGE_MAP = {
   Applied: { variant: 'primary', label: 'Applied' },
   'Under Review': { variant: 'warning', label: 'Under Review' },
-  Shortlisted: { variant: 'primary', label: 'Shortlisted' },
+  Shortlisted: { variant: 'peach', label: 'Shortlisted' },
   Interview: { variant: 'dark', label: 'Interview' },
   Rejected: { variant: 'error', label: 'Rejected' },
   Accepted: { variant: 'success', label: 'Accepted' },

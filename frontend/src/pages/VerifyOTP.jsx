@@ -6,6 +6,8 @@ import Footer from '../components/Footer';
 import Button from '../components/Button';
 import Input from '../components/Input';
 import Alert from '../components/Alert';
+import { MilestoneOrbBadge } from '../components/illustrations/CareerIllustrations';
+import { PageTransition } from '../components/motion/MotionPrimitives';
 import authService, { EMAIL_REGEX } from '../services/authService';
 import { extractApiError } from '../services/api';
 
@@ -208,19 +210,25 @@ const VerifyOTP = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#FDFBF7] via-[#F5F3FF] to-[#FFF1F2]/70 relative overflow-x-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed top-20 -left-24 w-80 h-80 rounded-full bg-[#A78BFA]/20 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed bottom-10 -right-24 w-80 h-80 rounded-full bg-[#FDBA74]/25 blur-3xl"
+      />
       <Navbar />
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10 sm:py-14">
-        <div className="w-full max-w-md space-y-6">
-          <div className="text-center space-y-2">
-            <div className="w-12 h-12 rounded-[12px] bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] flex items-center justify-center mx-auto mb-3">
-              <MailCheck className="w-6 h-6" />
-            </div>
-            <h1 className="text-[28px] sm:text-[32px] font-bold text-[#0F172A] tracking-tight">
+      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-10 sm:py-14">
+        <PageTransition className="w-full max-w-md space-y-6">
+          <div className="text-center space-y-2.5">
+            <MilestoneOrbBadge icon={MailCheck} />
+            <h1 className="font-display text-[28px] sm:text-[32px] font-extrabold text-[#1A103D] tracking-tight pt-1">
               Verify Your Email Address
             </h1>
-            <p className="text-[14px] sm:text-[15px] text-[#64748B]">
+            <p className="text-[14px] sm:text-[15px] text-[#5E547A]">
               We have sent a verification code to your registered email address.
             </p>
           </div>
@@ -235,7 +243,7 @@ const VerifyOTP = () => {
                   isAlreadyVerified && (
                     <Link
                       to="/login"
-                      className="inline-flex items-center text-[13px] font-semibold text-[#2563EB] hover:underline"
+                      className="inline-flex items-center text-[13px] font-semibold text-[#7C3AED] hover:underline"
                     >
                       Proceed to Login &rarr;
                     </Link>
@@ -259,24 +267,24 @@ const VerifyOTP = () => {
                   <button
                     type="button"
                     onClick={() => setEditingEmail(false)}
-                    className="text-[13px] font-semibold text-[#2563EB] hover:underline"
+                    className="text-[13px] font-semibold text-[#7C3AED] hover:underline"
                   >
                     Done editing email
                   </button>
                 )}
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]">
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[12px] bg-[#FBF9FF] border border-[#E7E0F5]">
                 <div className="min-w-0">
-                  <p className="text-[12px] text-[#64748B]">Verifying email</p>
-                  <p className="text-[14px] font-semibold text-[#0F172A] truncate">
+                  <p className="text-[12px] text-[#5E547A]">Verifying email</p>
+                  <p className="text-[14px] font-semibold text-[#1A103D] truncate">
                     {email}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setEditingEmail(true)}
-                  className="text-[13px] font-semibold text-[#2563EB] hover:underline shrink-0"
+                  className="text-[13px] font-semibold text-[#7C3AED] hover:underline shrink-0"
                 >
                   Change
                 </button>
@@ -285,7 +293,7 @@ const VerifyOTP = () => {
 
             <form onSubmit={handleVerifySubmit} className="space-y-5">
               <div>
-                <label className="block text-[14px] font-medium text-[#0F172A] mb-2.5 text-center">
+                <label className="block text-[14px] font-semibold text-[#1A103D] mb-2.5 text-center">
                   Enter 6-Digit Verification Code
                 </label>
                 <div
@@ -306,7 +314,7 @@ const VerifyOTP = () => {
                       onChange={(e) => handleDigitChange(index, e.target.value)}
                       onKeyDown={(e) => handleKeyDown(index, e)}
                       aria-label={`OTP digit ${index + 1}`}
-                      className="h-12 sm:h-14 w-full text-center text-[20px] font-bold text-[#0F172A] bg-[#FFFFFF] border border-[#E2E8F0] rounded-[8px] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 transition-all"
+                      className="h-12 sm:h-14 w-full text-center text-[20px] font-bold text-[#1A103D] bg-[#FFFFFF] border border-[#E7E0F5] rounded-[12px] focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 transition-all"
                     />
                   ))}
                 </div>
@@ -325,11 +333,11 @@ const VerifyOTP = () => {
 
             {/* Resend OTP + Countdown */}
             <div className="pt-2 flex flex-col items-center gap-3">
-              <div className="text-[14px] text-[#64748B]">
+              <div className="text-[14px] text-[#5E547A]">
                 {countdown > 0 ? (
                   <span>
                     Resend code available in{' '}
-                    <strong className="text-[#0F172A] tabular-nums">
+                    <strong className="text-[#1A103D] tabular-nums">
                       00:{String(countdown).padStart(2, '0')}
                     </strong>
                   </span>
@@ -354,23 +362,23 @@ const VerifyOTP = () => {
               </Button>
             </div>
 
-            <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-between text-[13px]">
+            <div className="pt-4 border-t border-[#E7E0F5] flex items-center justify-between text-[13px]">
               <Link
                 to="/signup"
-                className="inline-flex items-center gap-1.5 font-medium text-[#64748B] hover:text-[#0F172A]"
+                className="inline-flex items-center gap-1.5 font-medium text-[#5E547A] hover:text-[#1A103D]"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Sign Up</span>
               </Link>
               <Link
                 to="/login"
-                className="font-semibold text-[#2563EB] hover:underline"
+                className="font-semibold text-[#7C3AED] hover:underline"
               >
                 Go to Login
               </Link>
             </div>
           </div>
-        </div>
+        </PageTransition>
       </main>
 
       <Footer />

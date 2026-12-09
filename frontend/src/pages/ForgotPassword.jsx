@@ -6,6 +6,8 @@ import Footer from '../components/Footer';
 import Button from '../components/Button';
 import Input from '../components/Input';
 import Alert from '../components/Alert';
+import { MilestoneOrbBadge } from '../components/illustrations/CareerIllustrations';
+import { PageTransition } from '../components/motion/MotionPrimitives';
 import authService, { EMAIL_REGEX } from '../services/authService';
 import { extractApiError } from '../services/api';
 
@@ -184,19 +186,25 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#FDFBF7] via-[#F5F3FF] to-[#FFF1F2]/70 relative overflow-x-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed top-20 -left-24 w-80 h-80 rounded-full bg-[#A78BFA]/20 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed bottom-10 -right-24 w-80 h-80 rounded-full bg-[#FDBA74]/25 blur-3xl"
+      />
       <Navbar />
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10 sm:py-14">
-        <div className="w-full max-w-md space-y-6">
-          <div className="text-center space-y-2">
-            <div className="w-12 h-12 rounded-[12px] bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] flex items-center justify-center mx-auto mb-3">
-              <KeyRound className="w-6 h-6" />
-            </div>
-            <h1 className="text-[28px] sm:text-[32px] font-bold text-[#0F172A] tracking-tight">
+      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-10 sm:py-14">
+        <PageTransition className="w-full max-w-md space-y-6">
+          <div className="text-center space-y-2.5">
+            <MilestoneOrbBadge icon={KeyRound} />
+            <h1 className="font-display text-[28px] sm:text-[32px] font-extrabold text-[#1A103D] tracking-tight pt-1">
               {step === 1 ? 'Forgot Password?' : 'Verify Reset Code'}
             </h1>
-            <p className="text-[14px] sm:text-[15px] text-[#64748B]">
+            <p className="text-[14px] sm:text-[15px] text-[#5E547A]">
               {step === 1
                 ? 'Enter your registered email address and we will send you a 6-digit verification code.'
                 : `Enter the 6-digit reset code sent to ${email}.`}
@@ -208,24 +216,24 @@ const ForgotPassword = () => {
             <span
               className={`px-3 py-1 rounded-full ${
                 step === 1
-                  ? 'bg-[#2563EB] text-[#FFFFFF]'
-                  : 'bg-[#EFF6FF] text-[#2563EB]'
+                  ? 'bg-gradient-to-r from-[#7C3AED] to-[#9333EA] text-[#FFFFFF]'
+                  : 'bg-[#EDE9FE] text-[#6D28D9]'
               }`}
             >
               1. Email
             </span>
-            <span className="w-6 h-[1px] bg-[#E2E8F0]" />
+            <span className="w-6 h-[1px] bg-[#E7E0F5]" />
             <span
               className={`px-3 py-1 rounded-full ${
                 step === 2
-                  ? 'bg-[#2563EB] text-[#FFFFFF]'
-                  : 'bg-[#FFFFFF] border border-[#E2E8F0] text-[#64748B]'
+                  ? 'bg-gradient-to-r from-[#7C3AED] to-[#9333EA] text-[#FFFFFF]'
+                  : 'bg-[#FFFFFF] border border-[#E7E0F5] text-[#5E547A]'
               }`}
             >
               2. Verify OTP
             </span>
-            <span className="w-6 h-[1px] bg-[#E2E8F0]" />
-            <span className="px-3 py-1 rounded-full bg-[#FFFFFF] border border-[#E2E8F0] text-[#64748B]">
+            <span className="w-6 h-[1px] bg-[#E7E0F5]" />
+            <span className="px-3 py-1 rounded-full bg-[#FFFFFF] border border-[#E7E0F5] text-[#5E547A]">
               3. New Password
             </span>
           </div>
@@ -270,10 +278,10 @@ const ForgotPassword = () => {
               </form>
             ) : (
               <div className="space-y-5">
-                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]">
+                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[12px] bg-[#FBF9FF] border border-[#E7E0F5]">
                   <div className="min-w-0">
-                    <p className="text-[12px] text-[#64748B]">Resetting password for</p>
-                    <p className="text-[14px] font-semibold text-[#0F172A] truncate">
+                    <p className="text-[12px] text-[#5E547A]">Resetting password for</p>
+                    <p className="text-[14px] font-semibold text-[#1A103D] truncate">
                       {email}
                     </p>
                   </div>
@@ -283,7 +291,7 @@ const ForgotPassword = () => {
                       setStep(1);
                       setAlert(null);
                     }}
-                    className="text-[13px] font-semibold text-[#2563EB] hover:underline shrink-0"
+                    className="text-[13px] font-semibold text-[#7C3AED] hover:underline shrink-0"
                   >
                     Change
                   </button>
@@ -291,7 +299,7 @@ const ForgotPassword = () => {
 
                 <form onSubmit={handleVerifyOtp} className="space-y-5">
                   <div>
-                    <label className="block text-[14px] font-medium text-[#0F172A] mb-2.5 text-center">
+                    <label className="block text-[14px] font-semibold text-[#1A103D] mb-2.5 text-center">
                       Enter 6-Digit Reset Code
                     </label>
                     <div
@@ -311,7 +319,7 @@ const ForgotPassword = () => {
                           onChange={(e) => handleDigitChange(index, e.target.value)}
                           onKeyDown={(e) => handleKeyDown(index, e)}
                           aria-label={`Reset OTP digit ${index + 1}`}
-                          className="h-12 sm:h-14 w-full text-center text-[20px] font-bold text-[#0F172A] bg-[#FFFFFF] border border-[#E2E8F0] rounded-[8px] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 transition-all"
+                          className="h-12 sm:h-14 w-full text-center text-[20px] font-bold text-[#1A103D] bg-[#FFFFFF] border border-[#E7E0F5] rounded-[12px] focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 transition-all"
                         />
                       ))}
                     </div>
@@ -329,11 +337,11 @@ const ForgotPassword = () => {
                 </form>
 
                 <div className="pt-1 flex flex-col items-center gap-2.5">
-                  <p className="text-[13px] text-[#64748B]">
+                  <p className="text-[13px] text-[#5E547A]">
                     {countdown > 0 ? (
                       <>
                         Resend code in{' '}
-                        <strong className="text-[#0F172A] tabular-nums">
+                        <strong className="text-[#1A103D] tabular-nums">
                           00:{String(countdown).padStart(2, '0')}
                         </strong>
                       </>
@@ -359,17 +367,17 @@ const ForgotPassword = () => {
               </div>
             )}
 
-            <div className="pt-4 border-t border-[#E2E8F0] text-center">
+            <div className="pt-4 border-t border-[#E7E0F5] text-center">
               <Link
                 to="/login"
-                className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#64748B] hover:text-[#0F172A]"
+                className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#5E547A] hover:text-[#1A103D]"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back to Login</span>
               </Link>
             </div>
           </div>
-        </div>
+        </PageTransition>
       </main>
 
       <Footer />

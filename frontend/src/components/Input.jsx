@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
 /**
- * Shared Input component with label, consistent height, focus ring,
+ * Shared Input component with label, soft lavender focus glow,
  * password visibility toggle, and accessible error display.
  */
 const Input = ({
@@ -32,10 +32,10 @@ const Input = ({
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-[14px] font-medium text-[#0F172A] mb-1.5"
+          className="block text-[13.5px] font-semibold text-[#1A103D] mb-1.5"
         >
           {label}
-          {required && <span className="text-[#DC2626] ml-0.5">*</span>}
+          {required && <span className="text-[#FB7185] ml-0.5">*</span>}
         </label>
       )}
       <div className="relative">
@@ -43,7 +43,7 @@ const Input = ({
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
             <Icon
               className={`w-4 h-4 ${
-                error ? 'text-[#DC2626]' : 'text-[#64748B]'
+                error ? 'text-[#E11D48]' : 'text-[#7C3AED]/70'
               }`}
             />
           </div>
@@ -60,12 +60,12 @@ const Input = ({
           autoComplete={autoComplete}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className={`w-full h-11 rounded-[8px] border bg-[#FFFFFF] text-[14px] sm:text-[15px] text-[#0F172A] placeholder-[#64748B]/70 transition-colors duration-150 focus:outline-none focus:ring-2 disabled:bg-[#F8FAFC] disabled:cursor-not-allowed ${
+          className={`w-full h-11 rounded-[12px] border bg-[#FFFFFF] text-[14px] sm:text-[15px] text-[#1A103D] placeholder-[#5E547A]/55 transition-all duration-200 focus:outline-none focus:ring-3 disabled:bg-[#F6F2FC] disabled:text-[#5E547A] disabled:cursor-not-allowed ${
             Icon ? 'pl-10' : 'pl-3.5'
           } ${isPassword ? 'pr-11' : 'pr-3.5'} ${
             error
-              ? 'border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/20'
-              : 'border-[#E2E8F0] focus:border-[#2563EB] focus:ring-[#2563EB]/20'
+              ? 'border-[#E11D48] focus:border-[#E11D48] focus:ring-[#E11D48]/15'
+              : 'border-[#E7E0F5] hover:border-[#C4B5FD] focus:border-[#7C3AED] focus:ring-[#7C3AED]/15 focus:shadow-[0_0_0_3px_rgba(124,58,237,0.12)]'
           }`}
           {...props}
         />
@@ -75,7 +75,7 @@ const Input = ({
             tabIndex={-1}
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
-            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#64748B] hover:text-[#0F172A] transition-colors"
+            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#5E547A] hover:text-[#7C3AED] transition-colors"
           >
             {showPassword ? (
               <EyeOff className="w-4 h-4" />
@@ -89,7 +89,7 @@ const Input = ({
         <p
           id={`${inputId}-error`}
           role="alert"
-          className="mt-1.5 text-[13px] font-medium text-[#DC2626]"
+          className="mt-1.5 text-[13px] font-medium text-[#E11D48]"
         >
           {error}
         </p>

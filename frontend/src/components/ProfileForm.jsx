@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import Input from './Input';
 import Button from './Button';
+import { AnimatedProgressBar } from './motion/MotionPrimitives';
 
 const emptyProfile = {
   phone: '',
@@ -150,10 +151,10 @@ const ProfileForm = ({
     );
   };
 
-  const textClass = 'w-full min-h-[92px] rounded-[8px] border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-[14px] text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]';
-  const fileLabelClass = 'block text-[14px] font-medium text-[#0F172A] mb-1.5';
+  const textClass = 'w-full min-h-[92px] rounded-[12px] border border-[#E7E0F5] bg-white px-3.5 py-2.5 text-[14px] text-[#1A103D] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/20 focus:border-[#7C3AED]';
+  const fileLabelClass = 'block text-[13.5px] font-semibold text-[#1A103D] mb-1.5';
   const addButton = (label, onClick) => (
-    <Button type="button" variant="outline" onClick={onClick}>{label}</Button>
+    <Button type="button" variant="secondary" size="sm" onClick={onClick}>{label}</Button>
   );
   const removeButton = (onClick) => (
     <Button type="button" variant="ghost" size="sm" onClick={onClick}>
@@ -163,17 +164,16 @@ const ProfileForm = ({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <div className="space-y-2">
-        <div className="flex justify-between text-[13px] text-[#64748B]">
-          <span>Required profile details</span><span>{progress}%</span>
+      <div className="p-4 rounded-[16px] bg-[#FBF9FF] border border-[#E7E0F5] space-y-2.5">
+        <div className="flex justify-between items-center text-[13.5px] font-semibold text-[#1A103D]">
+          <span>Required profile details</span>
+          <span className="text-[#7C3AED]">{progress}%</span>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-[#E2E8F0]" role="progressbar" aria-valuenow={progress} aria-valuemin="0" aria-valuemax="100">
-          <div className="h-full rounded-full bg-[#2563EB] transition-all" style={{ width: `${progress}%` }} />
-        </div>
+        <AnimatedProgressBar percentage={progress} ariaLabel="Profile completion" />
       </div>
 
       <section className="space-y-4">
-        <h2 className="text-[16px] font-semibold text-[#0F172A]">Personal information</h2>
+        <h2 className="text-[17px] font-bold text-[#1A103D]">Personal information</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input id="accountName" label="Full name" value={user?.name || ''} disabled />
           <Input id="accountEmail" label="Email" type="email" value={user?.email || ''} disabled />
@@ -192,15 +192,15 @@ const ProfileForm = ({
             setErrors((current) => ({ ...current, profilePicture: '' }));
             setPictureFile(file);
             setRemoveProfilePicture(false);
-          }} className="block w-full text-[14px] text-[#64748B] file:mr-3 file:rounded-[8px] file:border file:border-[#E2E8F0] file:bg-white file:px-3 file:py-2 file:text-[#0F172A]" />
-          {errors.profilePicture && <p className="mt-1 text-[13px] text-[#DC2626]">{errors.profilePicture}</p>}
-          {picturePreview && <img src={picturePreview} alt="Profile preview" className="mt-3 h-20 w-20 rounded-full object-cover" />}
+          }} className="block w-full text-[14px] text-[#5E547A] file:mr-3 file:rounded-[10px] file:border file:border-[#E7E0F5] file:bg-[#F5F3FF] file:px-3.5 file:py-2 file:font-semibold file:text-[#6D28D9]" />
+          {errors.profilePicture && <p className="mt-1 text-[13px] text-[#E11D48]">{errors.profilePicture}</p>}
+          {picturePreview && <img src={picturePreview} alt="Profile preview" className="mt-3 h-20 w-20 rounded-full object-cover ring-2 ring-[#A78BFA]/50" />}
           {currentPictureUrl && !removeProfilePicture && !pictureFile && removeButton(() => setRemoveProfilePicture(true))}
         </div>
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-[16px] font-semibold text-[#0F172A]">Education</h2>
+        <h2 className="text-[17px] font-bold text-[#1A103D]">Education</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input id="degree" label="Degree" required value={values.degree} error={errors.degree} onChange={(event) => setField('degree', event.target.value)} />
           <Input id="department" label="Department / specialization" required value={values.department} error={errors.department} onChange={(event) => setField('department', event.target.value)} />
@@ -210,7 +210,7 @@ const ProfileForm = ({
             <div className="flex-1">
               <Input id="academicScore" label="CGPA / percentage (optional)" type="number" step="0.01" value={values.academicScore} error={errors.academicScore} onChange={(event) => setField('academicScore', event.target.value)} />
             </div>
-            <select aria-label="Score type" value={values.academicScoreType} onChange={(event) => setField('academicScoreType', event.target.value)} className="mt-7 h-11 rounded-[8px] border border-[#E2E8F0] bg-white px-2 text-[14px]">
+            <select aria-label="Score type" value={values.academicScoreType} onChange={(event) => setField('academicScoreType', event.target.value)} className="mt-7 h-11 rounded-[12px] border border-[#E7E0F5] bg-white px-2.5 text-[14px] text-[#1A103D]">
               <option value="">Type</option><option value="CGPA">CGPA</option><option value="Percentage">%</option>
             </select>
           </div>
@@ -218,16 +218,16 @@ const ProfileForm = ({
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-[16px] font-semibold text-[#0F172A]">Technical skills</h2>
+        <h2 className="text-[17px] font-bold text-[#1A103D]">Technical skills</h2>
         <div className="flex gap-2">
           <Input id="skillDraft" label="Add a skill" value={skillDraft} onChange={(event) => setSkillDraft(event.target.value)} onKeyDown={(event) => {
             if (event.key === 'Enter') { event.preventDefault(); addSkill(); }
           }} />
-          <div className="pt-7"><Button type="button" variant="outline" onClick={addSkill}>Add</Button></div>
+          <div className="pt-7"><Button type="button" variant="secondary" onClick={addSkill}>Add</Button></div>
         </div>
         <div className="flex flex-wrap gap-2">
           {values.manualSkills.map((skill, index) => (
-            <span key={`${skill}-${index}`} className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] px-3 py-1 text-[13px] text-[#1D4ED8]">
+            <span key={`${skill}-${index}`} className="inline-flex items-center gap-1.5 rounded-full bg-[#EDE9FE] border border-[#DDD6FE] px-3 py-1 text-[13px] font-semibold text-[#6D28D9]">
               {skill}<button type="button" aria-label={`Remove ${skill}`} onClick={() => setField('manualSkills', values.manualSkills.filter((_, itemIndex) => itemIndex !== index))}><X className="h-3.5 w-3.5" /></button>
             </span>
           ))}
@@ -235,10 +235,10 @@ const ProfileForm = ({
       </section>
 
       <section className="space-y-4">
-        <div className="flex items-center justify-between"><h2 className="text-[16px] font-semibold text-[#0F172A]">Work experience (optional)</h2>{addButton('Add experience', () => setField('workExperience', [...values.workExperience, { companyName: '', role: '', employmentType: '', startDate: '', endDate: '', description: '' }]))}</div>
-        {errors.workExperience && <p className="text-[13px] text-[#DC2626]">{errors.workExperience}</p>}
+        <div className="flex items-center justify-between"><h2 className="text-[17px] font-bold text-[#1A103D]">Work experience (optional)</h2>{addButton('Add experience', () => setField('workExperience', [...values.workExperience, { companyName: '', role: '', employmentType: '', startDate: '', endDate: '', description: '' }]))}</div>
+        {errors.workExperience && <p className="text-[13px] text-[#E11D48]">{errors.workExperience}</p>}
         {values.workExperience.map((item, index) => (
-          <div key={index} className="grid gap-3 rounded-[8px] border border-[#E2E8F0] p-4 sm:grid-cols-2">
+          <div key={index} className="grid gap-3 rounded-[16px] border border-[#E7E0F5] bg-[#FBF9FF]/60 p-4 sm:grid-cols-2">
             <Input label="Company name" value={item.companyName} onChange={(event) => setEntry('workExperience', index, 'companyName', event.target.value)} />
             <Input label="Role" value={item.role} onChange={(event) => setEntry('workExperience', index, 'role', event.target.value)} />
             <Input label="Employment type" placeholder="Full-time, contract, internship..." value={item.employmentType} onChange={(event) => setEntry('workExperience', index, 'employmentType', event.target.value)} />
@@ -251,10 +251,10 @@ const ProfileForm = ({
       </section>
 
       <section className="space-y-4">
-        <div className="flex items-center justify-between"><h2 className="text-[16px] font-semibold text-[#0F172A]">Projects (optional)</h2>{addButton('Add project', () => setField('projects', [...values.projects, { title: '', description: '', technologiesUsed: [], githubUrl: '', liveUrl: '' }]))}</div>
-        {errors.projects && <p className="text-[13px] text-[#DC2626]">{errors.projects}</p>}
+        <div className="flex items-center justify-between"><h2 className="text-[17px] font-bold text-[#1A103D]">Projects (optional)</h2>{addButton('Add project', () => setField('projects', [...values.projects, { title: '', description: '', technologiesUsed: [], githubUrl: '', liveUrl: '' }]))}</div>
+        {errors.projects && <p className="text-[13px] text-[#E11D48]">{errors.projects}</p>}
         {values.projects.map((item, index) => (
-          <div key={index} className="grid gap-3 rounded-[8px] border border-[#E2E8F0] p-4 sm:grid-cols-2">
+          <div key={index} className="grid gap-3 rounded-[16px] border border-[#E7E0F5] bg-[#FBF9FF]/60 p-4 sm:grid-cols-2">
             <Input label="Project title" value={item.title || ''} onChange={(event) => setEntry('projects', index, 'title', event.target.value)} />
             <Input label="Technologies used (comma separated)" value={(item.technologiesUsed || []).join(', ')} onChange={(event) => setEntry('projects', index, 'technologiesUsed', event.target.value.split(',').map((entry) => entry.trim()).filter(Boolean))} />
             <Input label="GitHub URL" type="url" value={item.githubUrl || ''} onChange={(event) => setEntry('projects', index, 'githubUrl', event.target.value)} />
@@ -266,10 +266,10 @@ const ProfileForm = ({
       </section>
 
       <section className="space-y-4">
-        <div className="flex items-center justify-between"><h2 className="text-[16px] font-semibold text-[#0F172A]">Certifications (optional)</h2>{addButton('Add certification', () => setField('certifications', [...values.certifications, { name: '', issuingOrganization: '', issueDate: '', credentialUrl: '' }]))}</div>
-        {errors.certifications && <p className="text-[13px] text-[#DC2626]">{errors.certifications}</p>}
+        <div className="flex items-center justify-between"><h2 className="text-[17px] font-bold text-[#1A103D]">Certifications (optional)</h2>{addButton('Add certification', () => setField('certifications', [...values.certifications, { name: '', issuingOrganization: '', issueDate: '', credentialUrl: '' }]))}</div>
+        {errors.certifications && <p className="text-[13px] text-[#E11D48]">{errors.certifications}</p>}
         {values.certifications.map((item, index) => (
-          <div key={index} className="grid gap-3 rounded-[8px] border border-[#E2E8F0] p-4 sm:grid-cols-2">
+          <div key={index} className="grid gap-3 rounded-[16px] border border-[#E7E0F5] bg-[#FBF9FF]/60 p-4 sm:grid-cols-2">
             <Input label="Certification name" value={item.name || ''} onChange={(event) => setEntry('certifications', index, 'name', event.target.value)} />
             <Input label="Issuing organization" value={item.issuingOrganization || ''} onChange={(event) => setEntry('certifications', index, 'issuingOrganization', event.target.value)} />
             <Input label="Issue date" type="date" value={item.issueDate || ''} onChange={(event) => setEntry('certifications', index, 'issueDate', event.target.value)} />
@@ -280,7 +280,7 @@ const ProfileForm = ({
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-[16px] font-semibold text-[#0F172A]">Resume (optional)</h2>
+        <h2 className="text-[17px] font-bold text-[#1A103D]">Resume (optional)</h2>
         <label className={fileLabelClass} htmlFor="resume">PDF or DOCX, up to 5 MB</label>
         <input id="resume" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event) => {
           const file = event.target.files?.[0] || null;
@@ -291,9 +291,9 @@ const ProfileForm = ({
           }
           setErrors((current) => ({ ...current, resume: '' }));
           setResumeFile(file);
-        }} className="block w-full text-[14px] text-[#64748B] file:mr-3 file:rounded-[8px] file:border file:border-[#E2E8F0] file:bg-white file:px-3 file:py-2 file:text-[#0F172A]" />
-        {resumeFile && <p className="text-[13px] text-[#64748B]">{resumeFile.name}</p>}
-        {errors.resume && <p className="text-[13px] text-[#DC2626]">{errors.resume}</p>}
+        }} className="block w-full text-[14px] text-[#5E547A] file:mr-3 file:rounded-[10px] file:border file:border-[#E7E0F5] file:bg-[#F5F3FF] file:px-3.5 file:py-2 file:font-semibold file:text-[#6D28D9]" />
+        {resumeFile && <p className="text-[13px] font-medium text-[#5E547A]">{resumeFile.name}</p>}
+        {errors.resume && <p className="text-[13px] text-[#E11D48]">{errors.resume}</p>}
       </section>
 
       <div className="flex justify-end"><Button type="submit" loading={submitting}>{submitLabel}</Button></div>

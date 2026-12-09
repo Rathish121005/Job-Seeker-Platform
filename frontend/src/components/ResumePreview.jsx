@@ -6,12 +6,14 @@ const formatSize = (size) => size < 1024 * 1024 ? `${Math.max(1, Math.round(size
 const ResumePreview = ({ resume, onDownload, onDelete, deleting = false }) => {
   if (!resume) return null;
   return (
-    <div className="rounded-[8px] border border-[#E2E8F0] p-4">
-      <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-[8px] bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0"><FileText className="w-5 h-5" /></div>
+    <div className="rounded-[16px] border border-[#E7E0F5] bg-[#FBF9FF] p-4 sm:p-5">
+      <div className="flex items-start gap-3.5">
+        <div className="w-11 h-11 rounded-[12px] bg-gradient-to-br from-[#7C3AED] to-[#A855F7] text-[#FFFFFF] flex items-center justify-center shrink-0 shadow-sm">
+          <FileText className="w-5 h-5" />
+        </div>
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-[#0F172A] break-words">{resume.originalName}</p>
-          <p className="text-[13px] text-[#64748B] mt-1">{resume.mimeType} · {formatSize(resume.size)} · Uploaded {new Date(resume.uploadedAt).toLocaleDateString()}</p>
+          <p className="font-semibold text-[#1A103D] break-words">{resume.originalName}</p>
+          <p className="text-[13px] text-[#5E547A] mt-1">{resume.mimeType} · {formatSize(resume.size)} · Uploaded {new Date(resume.uploadedAt).toLocaleDateString()}</p>
         </div>
       </div>
       <div className="flex gap-2 mt-4">

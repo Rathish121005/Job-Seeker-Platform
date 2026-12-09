@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Lock, Mail, User } from 'lucide-react';
+import { ArrowLeft, Check, Lock, Mail, User, UserPlus } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import Button from '../components/Button';
 import Input from '../components/Input';
 import Alert from '../components/Alert';
+import { MilestoneOrbBadge } from '../components/illustrations/CareerIllustrations';
+import { PageTransition } from '../components/motion/MotionPrimitives';
 import authService, {
   EMAIL_REGEX,
   PASSWORD_CHECKS,
@@ -149,17 +151,26 @@ const Signup = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#FDFBF7] via-[#F5F3FF] to-[#FFF1F2]/70 relative overflow-x-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed top-20 -left-24 w-80 h-80 rounded-full bg-[#A78BFA]/20 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed bottom-10 -right-24 w-80 h-80 rounded-full bg-[#FDBA74]/25 blur-3xl"
+      />
       <Navbar />
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10 sm:py-14">
-        <div className="w-full max-w-md space-y-6">
-          <div className="text-center space-y-2">
-            <h1 className="text-[28px] sm:text-[32px] font-bold text-[#0F172A] tracking-tight">
+      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-10 sm:py-14">
+        <PageTransition className="w-full max-w-md space-y-6">
+          <div className="text-center space-y-2.5">
+            <MilestoneOrbBadge icon={UserPlus} />
+            <h1 className="font-display text-[28px] sm:text-[34px] font-extrabold text-[#1A103D] tracking-tight pt-1">
               Create Your Account
             </h1>
-            <p className="text-[14px] sm:text-[15px] text-[#64748B]">
-              Join Job Seeker Platform to discover opportunities and build your career.
+            <p className="text-[14px] sm:text-[15px] text-[#5E547A]">
+              Take the first step toward your dream career today.
             </p>
           </div>
 
@@ -174,7 +185,7 @@ const Signup = () => {
                     <Link
                       to="/verify-otp"
                       state={{ email: apiAlert.email }}
-                      className="inline-flex items-center text-[13px] font-semibold text-[#2563EB] hover:underline"
+                      className="inline-flex items-center text-[13px] font-semibold text-[#7C3AED] hover:underline"
                     >
                       Go to OTP Verification &rarr;
                     </Link>
@@ -228,8 +239,8 @@ const Signup = () => {
                 />
 
                 {/* Live Password Strength Checklist */}
-                <div className="mt-2.5 p-3 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5">
-                  <p className="text-[12px] font-semibold text-[#64748B]">
+                <div className="mt-2.5 p-3.5 rounded-[12px] bg-[#FBF9FF] border border-[#E7E0F5] space-y-1.5">
+                  <p className="text-[12px] font-bold text-[#5E547A]">
                     Password requirements:
                   </p>
                   <ul className="space-y-1">
@@ -238,13 +249,13 @@ const Signup = () => {
                       return (
                         <li
                           key={rule.id}
-                          className={`flex items-center gap-2 text-[12px] ${
-                            passed ? 'text-[#16A34A] font-medium' : 'text-[#64748B]'
+                          className={`flex items-center gap-2 text-[12px] transition-colors ${
+                            passed ? 'text-[#10B981] font-semibold' : 'text-[#5E547A]'
                           }`}
                         >
                           <Check
                             className={`w-3.5 h-3.5 shrink-0 ${
-                              passed ? 'text-[#16A34A]' : 'text-[#CBD5E1]'
+                              passed ? 'text-[#10B981]' : 'text-[#C4B5FD]'
                             }`}
                           />
                           <span>{rule.label}</span>
@@ -295,17 +306,17 @@ const Signup = () => {
               </div>
             </form>
 
-            <div className="pt-4 border-t border-[#E2E8F0] text-center text-[14px] text-[#64748B]">
+            <div className="pt-4 border-t border-[#E7E0F5] text-center text-[14px] text-[#5E547A]">
               Already have an account?{' '}
               <Link
                 to="/login"
-                className="font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline"
+                className="font-semibold text-[#7C3AED] hover:text-[#6D28D9] hover:underline"
               >
                 Login
               </Link>
             </div>
           </div>
-        </div>
+        </PageTransition>
       </main>
 
       <Footer />

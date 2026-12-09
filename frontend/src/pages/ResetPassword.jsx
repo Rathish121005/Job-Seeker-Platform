@@ -6,6 +6,8 @@ import Footer from '../components/Footer';
 import Button from '../components/Button';
 import Input from '../components/Input';
 import Alert from '../components/Alert';
+import { MilestoneOrbBadge } from '../components/illustrations/CareerIllustrations';
+import { PageTransition } from '../components/motion/MotionPrimitives';
 import authService, {
   PASSWORD_CHECKS,
   validatePassword,
@@ -108,33 +110,39 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#FDFBF7] via-[#F5F3FF] to-[#FFF1F2]/70 relative overflow-x-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed top-20 -left-24 w-80 h-80 rounded-full bg-[#A78BFA]/20 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed bottom-10 -right-24 w-80 h-80 rounded-full bg-[#FDBA74]/25 blur-3xl"
+      />
       <Navbar />
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10 sm:py-14">
-        <div className="w-full max-w-md space-y-6">
-          <div className="text-center space-y-2">
-            <div className="w-12 h-12 rounded-[12px] bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] flex items-center justify-center mx-auto mb-3">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
-            <h1 className="text-[28px] sm:text-[32px] font-bold text-[#0F172A] tracking-tight">
+      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-10 sm:py-14">
+        <PageTransition className="w-full max-w-md space-y-6">
+          <div className="text-center space-y-2.5">
+            <MilestoneOrbBadge icon={ShieldCheck} />
+            <h1 className="font-display text-[28px] sm:text-[32px] font-extrabold text-[#1A103D] tracking-tight pt-1">
               Set New Password
             </h1>
-            <p className="text-[14px] sm:text-[15px] text-[#64748B]">
+            <p className="text-[14px] sm:text-[15px] text-[#5E547A]">
               Create a strong new password to secure your Job Seeker Platform account.
             </p>
           </div>
 
           <div className="flex items-center justify-center gap-2 text-[12px] font-semibold">
-            <span className="px-3 py-1 rounded-full bg-[#EFF6FF] text-[#2563EB]">
+            <span className="px-3 py-1 rounded-full bg-[#EDE9FE] text-[#6D28D9]">
               1. Email
             </span>
-            <span className="w-6 h-[1px] bg-[#E2E8F0]" />
-            <span className="px-3 py-1 rounded-full bg-[#EFF6FF] text-[#2563EB]">
+            <span className="w-6 h-[1px] bg-[#E7E0F5]" />
+            <span className="px-3 py-1 rounded-full bg-[#EDE9FE] text-[#6D28D9]">
               2. Verify OTP
             </span>
-            <span className="w-6 h-[1px] bg-[#E2E8F0]" />
-            <span className="px-3 py-1 rounded-full bg-[#2563EB] text-[#FFFFFF]">
+            <span className="w-6 h-[1px] bg-[#E7E0F5]" />
+            <span className="px-3 py-1 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#9333EA] text-[#FFFFFF]">
               3. New Password
             </span>
           </div>
@@ -177,8 +185,8 @@ const ResetPassword = () => {
                       required
                     />
 
-                    <div className="mt-2.5 p-3 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5">
-                      <p className="text-[12px] font-semibold text-[#64748B]">
+                    <div className="mt-2.5 p-3.5 rounded-[12px] bg-[#FBF9FF] border border-[#E7E0F5] space-y-1.5">
+                      <p className="text-[12px] font-bold text-[#5E547A]">
                         Password requirements:
                       </p>
                       <ul className="space-y-1">
@@ -189,13 +197,13 @@ const ResetPassword = () => {
                               key={rule.id}
                               className={`flex items-center gap-2 text-[12px] ${
                                 passed
-                                  ? 'text-[#16A34A] font-medium'
-                                  : 'text-[#64748B]'
+                                  ? 'text-[#10B981] font-semibold'
+                                  : 'text-[#5E547A]'
                               }`}
                             >
                               <Check
                                 className={`w-3.5 h-3.5 shrink-0 ${
-                                  passed ? 'text-[#16A34A]' : 'text-[#CBD5E1]'
+                                  passed ? 'text-[#10B981]' : 'text-[#C4B5FD]'
                                 }`}
                               />
                               <span>{rule.label}</span>
@@ -232,17 +240,17 @@ const ResetPassword = () => {
               </>
             )}
 
-            <div className="pt-4 border-t border-[#E2E8F0] text-center">
+            <div className="pt-4 border-t border-[#E7E0F5] text-center">
               <Link
                 to="/login"
-                className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#64748B] hover:text-[#0F172A]"
+                className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#5E547A] hover:text-[#1A103D]"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back to Login</span>
               </Link>
             </div>
           </div>
-        </div>
+        </PageTransition>
       </main>
 
       <Footer />

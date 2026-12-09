@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Bookmark, Search } from 'lucide-react';
+import { ArrowLeft, Bookmark, Search, Sparkles } from 'lucide-react';
 import PageContainer from '../components/PageContainer';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import Alert from '../components/Alert';
-import Loader from '../components/Loader';
 import Badge from '../components/Badge';
 import JobCard from '../components/jobs/JobCard';
 import ApplyJobModal from '../components/jobs/ApplyJobModal';
+import {
+  AnimatedCounter,
+  JobCardSkeleton,
+  StaggerContainer,
+  StaggerItem,
+} from '../components/motion/MotionPrimitives';
 import { DASHBOARD_ROUTE, useAuth } from '../context/AuthContext';
 import savedJobService from '../services/savedJobService';
 import { extractApiError } from '../services/api';
@@ -81,32 +86,44 @@ const SavedJobs = () => {
 
   return (
     <PageContainer className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Link
-            to={DASHBOARD_ROUTE}
-            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#64748B] hover:text-[#2563EB] mb-1"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Job Dashboard</span>
-          </Link>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-[28px] sm:text-[32px] font-bold text-[#0F172A] tracking-tight">
-              Saved Jobs
-            </h1>
-            {!loading && <Badge variant="primary">{jobs.length} saved</Badge>}
+      {/* Header Banner */}
+      <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#140B2E] via-[#261659] to-[#4C1D95] text-white p-6 sm:p-8 shadow-glow border border-[#A78BFA]/25">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -right-16 w-60 h-60 rounded-full bg-[#FB7185]/25 blur-3xl"
+        />
+        <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-2">
+            <Link
+              to={DASHBOARD_ROUTE}
+              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#DDD6FE] hover:text-white transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to Job Dashboard</span>
+            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="font-display text-[28px] sm:text-[32px] font-extrabold tracking-tight text-white">
+                Saved Jobs
+              </h1>
+              {!loading && (
+                <Badge variant="peach">
+                  <Bookmark className="w-3.5 h-3.5" />
+                  <AnimatedCounter value={jobs.length} /> saved
+                </Badge>
+              )}
+            </div>
+            <p className="text-[14px] text-[#DDD6FE] max-w-xl">
+              Your curated shortlist of promising opportunities. Compare roles and apply whenever you feel ready.
+            </p>
           </div>
-          <p className="text-[14px] text-[#64748B]">
-            Review roles you bookmarked and apply whenever you are ready.
-          </p>
-        </div>
 
-        <Link to={DASHBOARD_ROUTE}>
-          <Button variant="secondary" size="sm">
-            <Search className="w-4 h-4" />
-            <span>Browse More Jobs</span>
-          </Button>
-        </Link>
+          <Link to={DASHBOARD_ROUTE} className="shrink-0">
+            <Button variant="coral" size="sm">
+              <Search className="w-4 h-4" />
+              <span>Browse More Jobs</span>
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {feedback && (
@@ -118,19 +135,25 @@ const SavedJobs = () => {
       )}
 
       {loading ? (
-        <div className="py-16 flex justify-center">
-          <Loader message="Loading your saved jobs..." />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" aria-label="Loading saved jobs">
+          <JobCardSkeleton />
+          <JobCardSkeleton />
+          <JobCardSkeleton />
         </div>
       ) : jobs.length === 0 ? (
-        <Card className="text-center py-14 space-y-4">
-          <div className="w-12 h-12 rounded-[12px] bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center mx-auto">
+        <Card glass className="text-center py-14 space-y-4">
+          <div className="w-14 h-14 rounded-[18px] bg-gradient-to-br from-[#EDE9FE] to-[#FFEDD5] text-[#7C3AED] flex items-center justify-center mx-auto shadow-sm">
             <Bookmark className="w-6 h-6" />
           </div>
-          <h2 className="text-[20px] font-semibold text-[#0F172A]">
+          <div className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-[#7C3AED]">
+            <Sparkles className="w-3.5 h-3.5 text-[#FB7185]" />
+            <span>Build Your Shortlist</span>
+          </div>
+          <h2 className="font-display text-[21px] font-bold text-[#1A103D]">
             No Saved Jobs Yet
           </h2>
-          <p className="text-[14px] text-[#64748B] max-w-md mx-auto">
-            Bookmark interesting positions while browsing so you can compare requirements and apply later.
+          <p className="text-[14px] text-[#5E547A] max-w-md mx-auto leading-relaxed">
+            Bookmark interesting positions while browsing so you can compare requirements and apply with confidence later.
           </p>
           <div className="pt-1">
             <Link to={DASHBOARD_ROUTE}>
@@ -139,17 +162,18 @@ const SavedJobs = () => {
           </div>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {jobs.map((job) => (
-            <JobCard
-              key={job.id || job._id}
-              job={job}
-              onToggleSave={handleRemoveSaved}
-              onApply={(target) => setApplyModalJob(target)}
-              savingId={savingId}
-            />
+            <StaggerItem key={job.id || job._id}>
+              <JobCard
+                job={job}
+                onToggleSave={handleRemoveSaved}
+                onApply={(target) => setApplyModalJob(target)}
+                savingId={savingId}
+              />
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerContainer>
       )}
 
       <ApplyJobModal

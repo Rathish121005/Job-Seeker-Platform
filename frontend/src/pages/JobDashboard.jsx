@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  Bookmark,
-  Briefcase,
   ChevronDown,
   ChevronUp,
   Clock,
-  FileCheck2,
   MapPin,
   Search,
   SlidersHorizontal,
@@ -17,16 +15,24 @@ import PageContainer from '../components/PageContainer';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import Alert from '../components/Alert';
-import Loader from '../components/Loader';
 import Badge from '../components/Badge';
 import JobCard from '../components/jobs/JobCard';
 import JobFilters from '../components/jobs/JobFilters';
 import ApplyJobModal from '../components/jobs/ApplyJobModal';
 import PreferencesModal from '../components/jobs/PreferencesModal';
+import DashboardOverview from '../components/jobs/DashboardOverview';
+import {
+  JobCardSkeleton,
+  ScrollReveal,
+  StaggerContainer,
+  StaggerItem,
+} from '../components/motion/MotionPrimitives';
 import useDebounce from '../hooks/useDebounce';
 import { useAuth } from '../context/AuthContext';
 import jobService from '../services/jobService';
 import savedJobService from '../services/savedJobService';
+import applicationService from '../services/applicationService';
+import { getProfile, getProfilePicture } from '../services/profileService';
 import { extractApiError } from '../services/api';
 
 const CATEGORY_SHORTCUTS = [
@@ -46,6 +52,7 @@ const JobDashboard = () => {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const shouldReduceMotion = useReducedMotion();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Initialize filter state from URL query params
@@ -88,6 +95,13 @@ const JobDashboard = () => {
   const [hasProfileData, setHasProfileData] = useState(false);
   const [preferences, setPreferences] = useState(null);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
+
+  // Authenticated Dashboard Overview states (real API data)
+  const [profile, setProfile] = useState(null);
+  const [pictureUrl, setPictureUrl] = useState('');
+  const [applications, setApplications] = useState([]);
+  const [savedJobsList, setSavedJobsList] = useState([]);
+  const [loadingOverview, setLoadingOverview] = useState(false);
 
   const [loadingJobs, setLoadingJobs] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -234,6 +248,67 @@ const JobDashboard = () => {
     fetchDiscoverySections();
   }, [fetchDiscoverySections]);
 
+  // Fetch authenticated dashboard summary data (profile, applications, saved jobs)
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setProfile(null);
+      setApplications([]);
+      setSavedJobsList([]);
+      return;
+    }
+
+    let active = true;
+    setLoadingOverview(true);
+
+    Promise.allSettled([
+      getProfile(),
+      applicationService.getMyApplications(),
+      savedJobService.getSavedJobs(),
+    ])
+      .then(([profileRes, appsRes, savedRes]) => {
+        if (!active) return;
+        if (profileRes.status === 'fulfilled') {
+          setProfile(profileRes.value?.data?.profile || null);
+        }
+        if (appsRes.status === 'fulfilled' && appsRes.value?.success) {
+          setApplications(appsRes.value.applications || []);
+        }
+        if (savedRes.status === 'fulfilled' && savedRes.value?.success) {
+          setSavedJobsList(savedRes.value.jobs || []);
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingOverview(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated]);
+
+  // Load user's profile picture when present
+  useEffect(() => {
+    let active = true;
+    let objectUrl;
+    if (!isAuthenticated || !profile?.profilePicture) {
+      setPictureUrl('');
+      return undefined;
+    }
+    getProfilePicture()
+      .then((blob) => {
+        objectUrl = URL.createObjectURL(blob);
+        if (active) setPictureUrl(objectUrl);
+        else URL.revokeObjectURL(objectUrl);
+      })
+      .catch(() => {
+        // Non-blocking fallback to initial monogram
+      });
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [isAuthenticated, profile?.profilePicture?.uploadedAt]);
+
   const handleToggleMultiFilter = (key, value) => {
     setFilters((prev) => {
       const exists = prev[key].includes(value);
@@ -288,10 +363,14 @@ const JobDashboard = () => {
       if (job.isSaved) {
         await savedJobService.unsaveJob(jobId);
         updateJobStateEverywhere(jobId, { isSaved: false });
+        setSavedJobsList((prev) =>
+          prev.filter((item) => (item.id || item._id) !== jobId)
+        );
         setFeedback({ type: 'info', message: `Removed "${job.title}" from saved jobs.` });
       } else {
         await savedJobService.saveJob(jobId);
         updateJobStateEverywhere(jobId, { isSaved: true });
+        setSavedJobsList((prev) => [job, ...prev.filter((i) => (i.id || i._id) !== jobId)]);
         setFeedback({ type: 'success', message: `Saved "${job.title}" to your saved jobs.` });
       }
     } catch (error) {
@@ -318,6 +397,9 @@ const JobDashboard = () => {
         appliedAt: application?.appliedAt,
       },
     });
+    if (application) {
+      setApplications((prev) => [application, ...prev]);
+    }
     setFeedback({
       type: 'success',
       message: 'Application submitted! You can track its progress in My Applications.',
@@ -335,52 +417,19 @@ const JobDashboard = () => {
 
   return (
     <PageContainer className="space-y-8">
-      {/* Top Personalized Header & Quick Actions */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#2563EB]">
-            <Briefcase className="w-4 h-4" />
-            <span>
-              {totalActiveJobs > 0
-                ? `${totalActiveJobs} Active Opportunities Available`
-                : 'Explore Career Opportunities'}
-            </span>
-          </div>
-          <h1 className="text-[28px] sm:text-[32px] font-bold text-[#0F172A] tracking-tight">
-            {isAuthenticated && user?.name
-              ? `Welcome back, ${user.name}`
-              : 'Discover Your Next Career Role'}
-          </h1>
-          <p className="text-[14px] sm:text-[15px] text-[#64748B]">
-            Search curated opportunities, check your skill match, and track applications in one place.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {isAuthenticated && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPrefModalOpen(true)}
-            >
-              <Sparkles className="w-4 h-4 text-[#2563EB]" />
-              <span>My Skills &amp; Match</span>
-            </Button>
-          )}
-          <Link to="/saved-jobs">
-            <Button variant="outline" size="sm">
-              <Bookmark className="w-4 h-4 text-[#2563EB]" />
-              <span>Saved Jobs</span>
-            </Button>
-          </Link>
-          <Link to="/applications">
-            <Button variant="secondary" size="sm">
-              <FileCheck2 className="w-4 h-4" />
-              <span>My Applications</span>
-            </Button>
-          </Link>
-        </div>
-      </div>
+      {/* Creative Personalized Welcome & Career Dashboard Overview */}
+      <DashboardOverview
+        user={user}
+        isAuthenticated={isAuthenticated}
+        totalActiveJobs={totalActiveJobs}
+        profile={profile}
+        pictureUrl={pictureUrl}
+        applications={applications}
+        savedJobs={savedJobsList}
+        recentlyViewed={recentlyViewed}
+        loadingOverview={loadingOverview}
+        onOpenPreferences={() => setPrefModalOpen(true)}
+      />
 
       {feedback && (
         <Alert
@@ -390,30 +439,30 @@ const JobDashboard = () => {
         />
       )}
 
-      {/* Search Bar & Location Bar */}
-      <Card padding="p-4 sm:p-5">
+      {/* Modern Glassmorphic Search Bar & Category Shortcuts */}
+      <Card glass padding="p-4 sm:p-5" className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
           <div className="md:col-span-6 relative">
-            <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#7C3AED] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search job title, company, or keywords..."
               aria-label="Search job title, company, or keywords"
-              className="w-full h-11 pl-10 pr-3.5 rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] text-[14px] sm:text-[15px] text-[#0F172A] placeholder-[#64748B]/70 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+              className="w-full h-11 pl-10 pr-3.5 rounded-[12px] border border-[#E7E0F5] bg-[#FFFFFF] text-[14px] sm:text-[15px] text-[#1A103D] placeholder-[#5E547A]/60 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/20 focus:border-[#7C3AED] transition-all"
             />
           </div>
 
           <div className="md:col-span-4 relative">
-            <MapPin className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <MapPin className="w-4 h-4 text-[#FB7185] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={locationQuery}
               onChange={(e) => setLocationQuery(e.target.value)}
               placeholder="City, state, or Remote..."
               aria-label="Filter by location"
-              className="w-full h-11 pl-10 pr-3.5 rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] text-[14px] sm:text-[15px] text-[#0F172A] placeholder-[#64748B]/70 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+              className="w-full h-11 pl-10 pr-3.5 rounded-[12px] border border-[#E7E0F5] bg-[#FFFFFF] text-[14px] sm:text-[15px] text-[#1A103D] placeholder-[#5E547A]/60 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/20 focus:border-[#7C3AED] transition-all"
             />
           </div>
 
@@ -422,7 +471,7 @@ const JobDashboard = () => {
               value={filters.sort}
               onChange={(e) => handleFilterChange('sort', e.target.value)}
               aria-label="Sort jobs"
-              className="w-full h-11 px-3 rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] text-[14px] font-medium text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+              className="w-full h-11 px-3 rounded-[12px] border border-[#E7E0F5] bg-[#FFFFFF] text-[14px] font-semibold text-[#1A103D] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/20 focus:border-[#7C3AED] transition-all"
             >
               <option value="latest">Latest</option>
               <option value="salary_high">Highest Salary</option>
@@ -432,7 +481,7 @@ const JobDashboard = () => {
         </div>
 
         {/* Job Category Shortcuts */}
-        <div className="mt-4 pt-4 border-t border-[#E2E8F0] flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="pt-4 border-t border-[#E7E0F5] flex items-center gap-2 overflow-x-auto pb-1">
           {CATEGORY_SHORTCUTS.map((cat) => {
             const active = filters.category === cat.value;
             return (
@@ -440,10 +489,10 @@ const JobDashboard = () => {
                 key={cat.label}
                 type="button"
                 onClick={() => handleFilterChange('category', cat.value)}
-                className={`px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap border transition-colors ${
+                className={`relative px-3.5 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap border transition-all duration-200 ${
                   active
-                    ? 'bg-[#2563EB] text-[#FFFFFF] border-[#2563EB]'
-                    : 'bg-[#F8FAFC] text-[#64748B] border-[#E2E8F0] hover:border-[#2563EB]/50 hover:text-[#0F172A]'
+                    ? 'bg-gradient-to-r from-[#7C3AED] to-[#9333EA] text-[#FFFFFF] border-transparent shadow-sm'
+                    : 'bg-[#F6F2FC] text-[#5E547A] border-[#E7E0F5] hover:border-[#A78BFA] hover:text-[#1A103D] hover:bg-[#FFFFFF]'
                 }`}
               >
                 {cat.label}
@@ -455,14 +504,14 @@ const JobDashboard = () => {
 
       {/* Main Content Grid: Sidebar Filters + Job Results */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Mobile Filter Toggle */}
-        <div className="lg:hidden">
+        {/* Mobile Filter Toggle & Animated Drawer */}
+        <div className="lg:hidden space-y-3">
           <Button
             variant="outline"
             fullWidth
             onClick={() => setMobileFiltersOpen((prev) => !prev)}
           >
-            <SlidersHorizontal className="w-4 h-4 text-[#2563EB]" />
+            <SlidersHorizontal className="w-4 h-4 text-[#7C3AED]" />
             <span>{mobileFiltersOpen ? 'Hide Filters' : 'Show Filters'}</span>
             {mobileFiltersOpen ? (
               <ChevronUp className="w-4 h-4 ml-auto" />
@@ -470,14 +519,30 @@ const JobDashboard = () => {
               <ChevronDown className="w-4 h-4 ml-auto" />
             )}
           </Button>
+
+          <AnimatePresence initial={false}>
+            {mobileFiltersOpen && (
+              <motion.div
+                initial={shouldReduceMotion ? false : { opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={shouldReduceMotion ? undefined : { opacity: 0, height: 0 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="overflow-hidden"
+              >
+                <JobFilters
+                  filters={filters}
+                  onFilterChange={handleFilterChange}
+                  onToggleMultiFilter={handleToggleMultiFilter}
+                  onClearAll={handleClearAllFilters}
+                  hasActiveFilters={hasActiveFilters}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
-        {/* Left Filter Panel */}
-        <aside
-          className={`lg:col-span-4 xl:col-span-3 ${
-            mobileFiltersOpen ? 'block' : 'hidden lg:block'
-          }`}
-        >
+        {/* Left Filter Panel (Desktop) */}
+        <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20">
           <JobFilters
             filters={filters}
             onFilterChange={handleFilterChange}
@@ -490,8 +555,8 @@ const JobDashboard = () => {
         {/* Right Job Listing Column */}
         <div className="lg:col-span-8 xl:col-span-9 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <h2 className="text-[20px] sm:text-[22px] font-semibold text-[#0F172A]">
+            <div className="flex items-center gap-2.5">
+              <h2 className="font-display text-[20px] sm:text-[22px] font-bold text-[#1A103D]">
                 {hasActiveFilters ? 'Matching Jobs' : 'Latest Job Openings'}
               </h2>
               <Badge variant="primary">{pagination.total} found</Badge>
@@ -501,7 +566,7 @@ const JobDashboard = () => {
               <button
                 type="button"
                 onClick={handleClearAllFilters}
-                className="text-[13px] font-semibold text-[#2563EB] hover:underline"
+                className="text-[13px] font-semibold text-[#7C3AED] hover:underline"
               >
                 Clear all filters
               </button>
@@ -509,18 +574,21 @@ const JobDashboard = () => {
           </div>
 
           {loadingJobs ? (
-            <div className="py-14 flex justify-center">
-              <Loader message="Loading matching jobs..." />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5" aria-label="Loading jobs">
+              <JobCardSkeleton />
+              <JobCardSkeleton />
+              <JobCardSkeleton />
+              <JobCardSkeleton />
             </div>
           ) : jobs.length === 0 ? (
-            <Card className="text-center py-12 space-y-3">
-              <div className="w-12 h-12 rounded-[12px] bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center mx-auto">
+            <Card glass className="text-center py-14 space-y-3.5">
+              <div className="w-14 h-14 rounded-[16px] bg-gradient-to-br from-[#EDE9FE] to-[#FFEDD5] text-[#7C3AED] flex items-center justify-center mx-auto shadow-sm">
                 <Search className="w-6 h-6" />
               </div>
-              <h3 className="text-[18px] font-semibold text-[#0F172A]">
+              <h3 className="font-display text-[19px] font-bold text-[#1A103D]">
                 No jobs matched your criteria
               </h3>
-              <p className="text-[14px] text-[#64748B] max-w-md mx-auto">
+              <p className="text-[14px] text-[#5E547A] max-w-md mx-auto leading-relaxed">
                 Try broadening your keywords, removing location restrictions, or resetting your active filters.
               </p>
               <div className="pt-2">
@@ -531,17 +599,18 @@ const JobDashboard = () => {
             </Card>
           ) : (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {jobs.map((job) => (
-                  <JobCard
-                    key={job.id || job._id}
-                    job={job}
-                    onToggleSave={handleToggleSave}
-                    onApply={handleApplyClick}
-                    savingId={savingId}
-                  />
+                  <StaggerItem key={job.id || job._id}>
+                    <JobCard
+                      job={job}
+                      onToggleSave={handleToggleSave}
+                      onApply={handleApplyClick}
+                      savingId={savingId}
+                    />
+                  </StaggerItem>
                 ))}
-              </div>
+              </StaggerContainer>
 
               {pagination.hasMore && (
                 <div className="pt-2 flex justify-center">
@@ -559,21 +628,23 @@ const JobDashboard = () => {
         </div>
       </div>
 
-      {/* Discovery Sections (shown cleanly below when browsing) */}
+      {/* Discovery Sections (Recommended, Featured, Recently Viewed) */}
       {!loadingDiscovery && (
-        <div className="space-y-8 pt-4 border-t border-[#E2E8F0]">
+        <div className="space-y-10 pt-6 border-t border-[#E7E0F5]">
           {/* Smart Job Recommendations */}
           {recommendedJobs.length > 0 && (
-            <section className="space-y-4">
+            <ScrollReveal className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-[#2563EB]" />
-                    <h2 className="text-[20px] sm:text-[22px] font-semibold text-[#0F172A]">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-[#7C3AED] to-[#A855F7] text-white flex items-center justify-center shadow-sm">
+                      <TrendingUp className="w-4 h-4" />
+                    </div>
+                    <h2 className="font-display text-[20px] sm:text-[22px] font-bold text-[#1A103D]">
                       Recommended for You
                     </h2>
                   </div>
-                  <p className="text-[13px] text-[#64748B] mt-0.5">
+                  <p className="text-[13px] text-[#5E547A] mt-1">
                     {hasProfileData
                       ? 'Ranked using our transparent rule-based match score from your skills and preferences.'
                       : 'Add your skills and experience level to see personalized match percentages.'}
@@ -582,7 +653,7 @@ const JobDashboard = () => {
 
                 {isAuthenticated && (
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     onClick={() => setPrefModalOpen(true)}
                   >
@@ -591,64 +662,71 @@ const JobDashboard = () => {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {recommendedJobs.slice(0, 3).map((job) => (
-                  <JobCard
-                    key={`rec-${job.id || job._id}`}
-                    job={job}
-                    onToggleSave={handleToggleSave}
-                    onApply={handleApplyClick}
-                    savingId={savingId}
-                  />
+                  <StaggerItem key={`rec-${job.id || job._id}`}>
+                    <JobCard
+                      job={job}
+                      onToggleSave={handleToggleSave}
+                      onApply={handleApplyClick}
+                      savingId={savingId}
+                    />
+                  </StaggerItem>
                 ))}
-              </div>
-            </section>
+              </StaggerContainer>
+            </ScrollReveal>
           )}
 
           {/* Featured Jobs */}
           {featuredJobs.length > 0 && (
-            <section className="space-y-4">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-[#2563EB]" />
-                <h2 className="text-[20px] sm:text-[22px] font-semibold text-[#0F172A]">
+            <ScrollReveal className="space-y-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-[#FB7185] to-[#FDBA74] text-white flex items-center justify-center shadow-sm">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <h2 className="font-display text-[20px] sm:text-[22px] font-bold text-[#1A103D]">
                   Featured Opportunities
                 </h2>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {featuredJobs.slice(0, 3).map((job) => (
-                  <JobCard
-                    key={`feat-${job.id || job._id}`}
-                    job={job}
-                    onToggleSave={handleToggleSave}
-                    onApply={handleApplyClick}
-                    savingId={savingId}
-                  />
+                  <StaggerItem key={`feat-${job.id || job._id}`}>
+                    <JobCard
+                      job={job}
+                      onToggleSave={handleToggleSave}
+                      onApply={handleApplyClick}
+                      savingId={savingId}
+                    />
+                  </StaggerItem>
                 ))}
-              </div>
-            </section>
+              </StaggerContainer>
+            </ScrollReveal>
           )}
 
           {/* Recently Viewed Jobs */}
           {isAuthenticated && recentlyViewed.length > 0 && (
-            <section className="space-y-4">
-              <div className="flex items-center gap-2">
-                <Clock className="w-5 h-5 text-[#2563EB]" />
-                <h2 className="text-[20px] sm:text-[22px] font-semibold text-[#0F172A]">
+            <ScrollReveal className="space-y-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-[10px] bg-[#EDE9FE] text-[#7C3AED] flex items-center justify-center">
+                  <Clock className="w-4 h-4" />
+                </div>
+                <h2 className="font-display text-[20px] sm:text-[22px] font-bold text-[#1A103D]">
                   Recently Viewed
                 </h2>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {recentlyViewed.slice(0, 3).map((job) => (
-                  <JobCard
-                    key={`recent-${job.id || job._id}`}
-                    job={job}
-                    onToggleSave={handleToggleSave}
-                    onApply={handleApplyClick}
-                    savingId={savingId}
-                  />
+                  <StaggerItem key={`recent-${job.id || job._id}`}>
+                    <JobCard
+                      job={job}
+                      onToggleSave={handleToggleSave}
+                      onApply={handleApplyClick}
+                      savingId={savingId}
+                    />
+                  </StaggerItem>
                 ))}
-              </div>
-            </section>
+              </StaggerContainer>
+            </ScrollReveal>
           )}
         </div>
       )}
