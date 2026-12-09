@@ -82,3 +82,49 @@ export const formatDate = (dateValue) => {
     year: 'numeric',
   });
 };
+
+export const formatDateTime = (dateValue) => {
+  if (!dateValue) return '—';
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+};
+
+export const formatFileSize = (bytes) => {
+  if (typeof bytes !== 'number' || Number.isNaN(bytes) || bytes <= 0) return '—';
+  if (bytes < 1024 * 1024) {
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+};
+
+export const formatResumeFileType = (mimeType, originalName = '') => {
+  if (mimeType === 'application/pdf' || /\.pdf$/i.test(originalName)) {
+    return 'PDF Document (.pdf)';
+  }
+  if (
+    mimeType ===
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+    /\.docx$/i.test(originalName)
+  ) {
+    return 'Word Document (.docx)';
+  }
+  return mimeType || 'Document';
+};
+
+export const triggerBlobDownload = (blob, filename = 'resume') => {
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+};

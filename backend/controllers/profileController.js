@@ -1,15 +1,18 @@
+const fs = require('fs');
 const path = require('path');
 const Profile = require('../models/Profile');
 const {
+  MAX_RESUME_SIZE,
+  DOCX_MIME_TYPE,
   validateResumeSignature,
   validateProfilePictureSignature,
   extractText,
   extractSkills,
   getSafeStoredPath,
   removeStoredFile,
+  extractDocxPreview,
 } = require('../services/resumeService');
 
-const MAX_RESUME_SIZE = 5 * 1024 * 1024;
 const MAX_PICTURE_SIZE = 2 * 1024 * 1024;
 
 const badRequest = (message) => {
@@ -377,11 +380,59 @@ const downloadResume = async (req, res, next) => {
     const profile = await Profile.findOne({ userId: req.user.id });
     if (!profile?.resume) return res.status(404).json({ success: false, message: 'Resume not found.' });
     const filePath = getSafeStoredPath(profile.resume.storedName);
-    if (!filePath) return res.status(404).json({ success: false, message: 'Resume file is unavailable.' });
+    if (!filePath || !fs.existsSync(filePath)) {
+      return res.status(404).json({ success: false, message: 'Resume file is unavailable.' });
+    }
     const safeName = profile.resume.originalName.replace(/["\r\n]/g, '_');
+    res.set({
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
     return res.download(filePath, safeName, (error) => {
       if (error) next(error);
     });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const previewResume = async (req, res, next) => {
+  try {
+    const profile = await Profile.findOne({ userId: req.user.id });
+    if (!profile?.resume) return res.status(404).json({ success: false, message: 'Resume not found.' });
+    const filePath = getSafeStoredPath(profile.resume.storedName);
+    if (!filePath || !fs.existsSync(filePath)) {
+      return res.status(404).json({ success: false, message: 'Resume file is unavailable.' });
+    }
+
+    if (profile.resume.mimeType === 'application/pdf') {
+      const safeName = profile.resume.originalName.replace(/["\r\n]/g, '_');
+      res.set({
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `inline; filename="${safeName}"`,
+      });
+      return res.sendFile(filePath, (error) => {
+        if (error) next(error);
+      });
+    }
+
+    if (profile.resume.mimeType === DOCX_MIME_TYPE) {
+      const preview = await extractDocxPreview(filePath);
+      return res.status(200).json({
+        success: true,
+        data: {
+          previewType: 'docx',
+          originalName: profile.resume.originalName,
+          mimeType: profile.resume.mimeType,
+          size: profile.resume.size,
+          ...preview,
+        },
+      });
+    }
+
+    return res.status(400).json({ success: false, message: 'Unsupported resume file type.' });
   } catch (error) {
     return next(error);
   }
@@ -429,6 +480,7 @@ module.exports = {
   updateProfile,
   uploadResumeFile,
   getResume,
+  previewResume,
   downloadResume,
   deleteResume,
   getProfilePicture,

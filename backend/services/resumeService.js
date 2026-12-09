@@ -1,6 +1,15 @@
 const fs = require('fs');
 const path = require('path');
-const { uploadsDir, profilePicturesDir } = require('../middleware/uploadMiddleware');
+const crypto = require('crypto');
+const {
+  uploadsDir,
+  applicationResumesDir,
+  profilePicturesDir,
+} = require('../middleware/uploadMiddleware');
+
+const MAX_RESUME_SIZE = 5 * 1024 * 1024;
+const DOCX_MIME_TYPE =
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 const SKILL_DICTIONARY = [
   { canonical: 'Java', aliases: ['\\bjava\\b'] },
@@ -108,7 +117,11 @@ const getSafeStoredPath = (storedName, type = 'resume') => {
     : /^[a-f0-9]{48}\.(pdf|docx)$/i.test(storedName);
   if (!validName) return null;
 
-  const baseDirectory = isPicture ? profilePicturesDir : uploadsDir;
+  const baseDirectory = isPicture
+    ? profilePicturesDir
+    : type === 'applicationResume'
+      ? applicationResumesDir
+      : uploadsDir;
   const resolvedDirectory = path.resolve(baseDirectory);
   const resolvedFile = path.resolve(resolvedDirectory, storedName);
   return resolvedFile.startsWith(resolvedDirectory + path.sep) ? resolvedFile : null;
@@ -120,11 +133,138 @@ const removeStoredFile = async (storedName, type = 'resume') => {
   await fs.promises.rm(filePath, { force: true });
 };
 
+const safeOriginalName = (name) =>
+  path.basename(String(name || 'resume')).replace(/[^\w.\- ()]/g, '_').slice(0, 255);
+
+const sanitizeResumeForClient = (resume) => {
+  if (!resume || !resume.originalName) return null;
+  const plain = typeof resume.toObject === 'function' ? resume.toObject() : resume;
+  return {
+    originalName: plain.originalName,
+    mimeType: plain.mimeType,
+    size: plain.size,
+    source: plain.source || 'profile',
+    uploadedAt: plain.uploadedAt,
+  };
+};
+
+const copyProfileResumeToApplication = async (profileResume) => {
+  if (!profileResume?.storedName) {
+    const error = new Error('No profile resume is available.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const sourcePath = getSafeStoredPath(profileResume.storedName, 'resume');
+  if (!sourcePath || !fs.existsSync(sourcePath)) {
+    const error = new Error('Your profile resume file is unavailable. Please upload a new resume to apply.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const ext =
+    profileResume.mimeType === DOCX_MIME_TYPE
+      ? '.docx'
+      : profileResume.mimeType === 'application/pdf'
+        ? '.pdf'
+        : path.extname(profileResume.storedName).toLowerCase();
+
+  const destStoredName = `${crypto.randomBytes(24).toString('hex')}${ext}`;
+  const destPath = getSafeStoredPath(destStoredName, 'applicationResume');
+  if (!destPath) {
+    throw new Error('Unable to allocate secure storage path for application resume.');
+  }
+
+  await fs.promises.copyFile(sourcePath, destPath);
+
+  return {
+    originalName: safeOriginalName(profileResume.originalName),
+    storedName: destStoredName,
+    mimeType: profileResume.mimeType,
+    size: profileResume.size,
+    storageKey: destStoredName,
+    source: 'profile',
+    uploadedAt: profileResume.uploadedAt || new Date(),
+  };
+};
+
+const ALLOWED_PREVIEW_TAGS = new Set([
+  'p',
+  'br',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'ul',
+  'ol',
+  'li',
+  'strong',
+  'b',
+  'em',
+  'i',
+  'u',
+  'blockquote',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
+  'sup',
+  'sub',
+  'hr',
+]);
+
+const sanitizePreviewHtml = (html) => {
+  if (!html) return '';
+  let cleaned = String(html)
+    .replace(/<(script|style|iframe|object|embed|svg|noscript)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|style|iframe|object|embed|svg|noscript)[^>]*\/?>/gi, '');
+
+  cleaned = cleaned.replace(/<(\/?)([a-zA-Z0-9-]+)([^>]*)>/g, (_match, slash, tag) => {
+    const lowerTag = tag.toLowerCase();
+    if (!ALLOWED_PREVIEW_TAGS.has(lowerTag)) return '';
+    if (slash) return `</${lowerTag}>`;
+    if (lowerTag === 'br' || lowerTag === 'hr') return `<${lowerTag} />`;
+    return `<${lowerTag}>`;
+  });
+
+  return cleaned.trim();
+};
+
+const extractDocxPreview = async (filePath) => {
+  let mammoth;
+  try {
+    mammoth = require('mammoth');
+  } catch (error) {
+    if (error.code !== 'MODULE_NOT_FOUND' || !error.message.includes("'mammoth'")) throw error;
+    throw new Error('DOCX preview is unavailable. Install the backend dependency mammoth.');
+  }
+
+  const [htmlResult, textResult] = await Promise.all([
+    mammoth.convertToHtml({ path: filePath }),
+    mammoth.extractRawText({ path: filePath }),
+  ]);
+
+  return {
+    html: sanitizePreviewHtml(htmlResult?.value || ''),
+    text: (textResult?.value || '').trim(),
+  };
+};
+
 module.exports = {
+  MAX_RESUME_SIZE,
+  DOCX_MIME_TYPE,
   validateResumeSignature,
   validateProfilePictureSignature,
   extractText,
   extractSkills,
   getSafeStoredPath,
   removeStoredFile,
+  safeOriginalName,
+  sanitizeResumeForClient,
+  copyProfileResumeToApplication,
+  extractDocxPreview,
 };

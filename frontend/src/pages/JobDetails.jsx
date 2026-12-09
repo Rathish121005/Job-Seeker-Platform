@@ -164,6 +164,7 @@ const JobDetails = () => {
           applicationId: application?._id,
           status: application?.status || 'Applied',
           appliedAt: application?.appliedAt,
+          resume: application?.resume || null,
         },
       }));
     }
@@ -497,11 +498,18 @@ const JobDetails = () => {
 
             {job.hasApplied ? (
               <div className="space-y-3">
-                <div className="p-3.5 rounded-[14px] bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] text-[14px] font-semibold flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-[#10B981] shrink-0" />
-                  <span>
-                    Applied ({job.applicationInfo?.status || 'Applied'})
-                  </span>
+                <div className="p-3.5 rounded-[14px] bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] text-[14px] font-semibold space-y-1">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-5 h-5 text-[#10B981] shrink-0" />
+                    <span>
+                      Applied ({job.applicationInfo?.status || 'Applied'})
+                    </span>
+                  </div>
+                  {job.applicationInfo?.resume?.originalName && (
+                    <p className="text-[12.5px] font-medium text-[#065F46] pl-7 truncate">
+                      Resume: {job.applicationInfo.resume.originalName}
+                    </p>
+                  )}
                 </div>
                 <Link to="/applications" className="block">
                   <Button variant="secondary" fullWidth>

@@ -74,7 +74,6 @@ const Navbar = () => {
               <>
                 {[
                   { to: DASHBOARD_ROUTE, label: 'Find Jobs' },
-                  { to: '/saved-jobs', label: 'Saved Jobs' },
                   { to: '/applications', label: 'My Applications' },
                   { to: '/profile', label: 'Profile' },
                 ].map((item) => {
@@ -206,13 +205,6 @@ const Navbar = () => {
                       className="px-3.5 py-2.5 rounded-[12px] text-[15px] font-semibold text-[#1A103D] hover:bg-[#F5F3FF] hover:text-[#7C3AED]"
                     >
                       Find Jobs
-                    </Link>
-                    <Link
-                      to="/saved-jobs"
-                      onClick={() => setMobileOpen(false)}
-                      className="px-3.5 py-2.5 rounded-[12px] text-[15px] font-semibold text-[#1A103D] hover:bg-[#F5F3FF] hover:text-[#7C3AED]"
-                    >
-                      Saved Jobs
                     </Link>
                     <Link
                       to="/applications"

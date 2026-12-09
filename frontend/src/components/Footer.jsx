@@ -1,11 +1,23 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Briefcase, Mail, ShieldCheck, Sparkles } from 'lucide-react';
 
 /**
  * Shared Footer component in deep midnight purple with warm lavender & coral accents.
+ * Renders the full footer on the landing page (`/`) and a compact copyright-only footer on all other routes.
  */
 const Footer = () => {
+  const { pathname } = useLocation();
   const currentYear = new Date().getFullYear();
+
+  if (pathname !== '/') {
+    return (
+      <footer className="relative z-10 bg-gradient-to-br from-[#140B2E] via-[#1A103D] to-[#261659] text-[#C4B5FD] border-t border-[#A78BFA]/20">
+        <div className="section-container py-4 text-center text-[13px]">
+          <p>&copy; 2026 Job Seeker Platform. All rights reserved.</p>
+        </div>
+      </footer>
+    );
+  }
 
   return (
     <footer className="relative overflow-hidden bg-gradient-to-br from-[#140B2E] via-[#1A103D] to-[#261659] text-[#FFFFFF] border-t border-[#A78BFA]/20">

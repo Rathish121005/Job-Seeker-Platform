@@ -6,8 +6,11 @@ import {
   Calendar,
   ChevronDown,
   ChevronUp,
+  Download,
   ExternalLink,
+  Eye,
   FileCheck2,
+  FileText,
   MapPin,
   Search,
   Sparkles,
@@ -17,6 +20,7 @@ import Card from '../components/Card';
 import Button from '../components/Button';
 import Alert from '../components/Alert';
 import Badge from '../components/Badge';
+import ResumeViewerModal from '../components/ResumeViewerModal';
 import CompanyAvatar from '../components/jobs/CompanyAvatar';
 import ApplicationStatusTimeline from '../components/jobs/ApplicationStatusTimeline';
 import { CelebrationMilestoneIllustration } from '../components/illustrations/CareerIllustrations';
@@ -33,7 +37,10 @@ import { extractApiError } from '../services/api';
 import {
   APPLICATION_STATUSES,
   STATUS_BADGE_MAP,
-  formatDate,
+  formatDateTime,
+  formatFileSize,
+  formatResumeFileType,
+  triggerBlobDownload,
 } from '../utils/jobFormatters';
 
 const POSITIVE_STATUSES = new Set(['Shortlisted', 'Interview', 'Accepted']);
@@ -48,6 +55,82 @@ const MyApplications = () => {
   const [expandedId, setExpandedId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
+  const [downloadingId, setDownloadingId] = useState(null);
+
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [viewerApp, setViewerApp] = useState(null);
+  const [viewerLoading, setViewerLoading] = useState(false);
+  const [viewerError, setViewerError] = useState('');
+  const [viewerData, setViewerData] = useState(null);
+
+  const revokePreviewUrl = (data) => {
+    if (data?.previewType === 'pdf' && data?.url) {
+      window.URL.revokeObjectURL(data.url);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      revokePreviewUrl(viewerData);
+    };
+  }, [viewerData]);
+
+  const handlePreviewResume = async (app) => {
+    const appId = app.id || app._id;
+    if (!app.resume?.originalName) return;
+
+    setViewerApp(app);
+    setViewerOpen(true);
+    setViewerLoading(true);
+    setViewerError('');
+    setViewerData((prev) => {
+      revokePreviewUrl(prev);
+      return null;
+    });
+
+    try {
+      const result = await applicationService.previewApplicationResume(
+        appId,
+        app.resume.mimeType
+      );
+      if (result?.previewType === 'pdf' && result?.blob) {
+        const url = window.URL.createObjectURL(result.blob);
+        setViewerData({ previewType: 'pdf', url });
+      } else {
+        setViewerData(result);
+      }
+    } catch (error) {
+      setViewerError(extractApiError(error).message);
+    } finally {
+      setViewerLoading(false);
+    }
+  };
+
+  const handleDownloadResume = async (app) => {
+    const appId = app.id || app._id;
+    if (!app.resume?.originalName) return;
+
+    setDownloadingId(appId);
+    setErrorMsg('');
+    try {
+      const blob = await applicationService.downloadApplicationResume(appId);
+      triggerBlobDownload(blob, app.resume.originalName);
+    } catch (error) {
+      setErrorMsg(extractApiError(error).message);
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
+  const handleCloseViewer = () => {
+    setViewerOpen(false);
+    setViewerError('');
+    setViewerApp(null);
+    setViewerData((prev) => {
+      revokePreviewUrl(prev);
+      return null;
+    });
+  };
 
   const loadApplications = useCallback(async () => {
     setLoading(true);
@@ -299,7 +382,7 @@ const MyApplications = () => {
                           )}
                           <span className="inline-flex items-center gap-1">
                             <Calendar className="w-3.5 h-3.5 text-[#FB7185]" />
-                            Applied {formatDate(app.appliedAt || app.createdAt)}
+                            Applied {formatDateTime(app.appliedAt || app.createdAt)}
                           </span>
                         </div>
                       </div>
@@ -330,6 +413,61 @@ const MyApplications = () => {
                         </Link>
                       )}
                     </div>
+                  </div>
+
+                  {/* Submitted Resume Snapshot Section */}
+                  <div className="p-3.5 sm:p-4 rounded-[14px] bg-[#FBF9FF] border border-[#E7E0F5] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    {app.resume?.originalName ? (
+                      <>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-9 h-9 rounded-[10px] bg-gradient-to-br from-[#7C3AED] to-[#A855F7] text-[#FFFFFF] flex items-center justify-center shrink-0">
+                            <FileText className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-[#7C3AED]">
+                              Submitted Resume
+                            </p>
+                            <p className="text-[14px] font-semibold text-[#1A103D] truncate">
+                              {app.resume.originalName}
+                            </p>
+                            <p className="text-[12px] text-[#5E547A]">
+                              {formatResumeFileType(
+                                app.resume.mimeType,
+                                app.resume.originalName
+                              )}
+                              {app.resume.size ? ` · ${formatFileSize(app.resume.size)}` : ''}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => handlePreviewResume(app)}
+                          >
+                            <Eye className="w-4 h-4" />
+                            <span>Preview Resume</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            loading={downloadingId === appId}
+                            onClick={() => handleDownloadResume(app)}
+                          >
+                            <Download className="w-4 h-4" />
+                            <span>Download Resume</span>
+                          </Button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex items-center gap-2.5 text-[13.5px] text-[#5E547A]">
+                        <FileText className="w-4 h-4 text-[#A78BFA] shrink-0" />
+                        <span>No resume attached</span>
+                      </div>
+                    )}
                   </div>
 
                   <AnimatePresence initial={false}>
@@ -368,6 +506,17 @@ const MyApplications = () => {
           })}
         </StaggerContainer>
       )}
+
+      <ResumeViewerModal
+        isOpen={viewerOpen}
+        onClose={handleCloseViewer}
+        resume={viewerApp?.resume}
+        previewData={viewerData}
+        loading={viewerLoading}
+        error={viewerError}
+        onDownload={viewerApp ? () => handleDownloadResume(viewerApp) : undefined}
+        downloading={Boolean(viewerApp && downloadingId === (viewerApp.id || viewerApp._id))}
+      />
     </PageContainer>
   );
 };

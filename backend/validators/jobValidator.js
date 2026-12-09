@@ -69,6 +69,10 @@ const applyJobValidator = [
     .trim()
     .isLength({ max: 500 })
     .withMessage('Resume reference cannot exceed 500 characters.'),
+  body('resumeSource')
+    .optional({ values: 'falsy' })
+    .isIn(['profile', 'custom'])
+    .withMessage('Invalid resume source.'),
 ];
 
 const listApplicationsValidator = [

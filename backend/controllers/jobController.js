@@ -5,6 +5,7 @@ const Application = require('../models/Application');
 const RecentlyViewedJob = require('../models/RecentlyViewedJob');
 const JobPreference = require('../models/JobPreference');
 const { getUserMatchingProfile, calculateJobMatch } = require('../utils/jobMatching');
+const { sanitizeResumeForClient } = require('../services/resumeService');
 
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -49,7 +50,7 @@ const enrichJobsForUser = async (jobs, userId) => {
     const [savedDocs, appDocs, profile] = await Promise.all([
       SavedJob.find({ userId, jobId: { $in: jobIds } }).select('jobId').lean(),
       Application.find({ userId, jobId: { $in: jobIds } })
-        .select('_id jobId status appliedAt')
+        .select('_id jobId status appliedAt resume')
         .lean(),
       getUserMatchingProfile(userId),
     ]);
@@ -60,6 +61,7 @@ const enrichJobsForUser = async (jobs, userId) => {
         applicationId: a._id.toString(),
         status: a.status,
         appliedAt: a.appliedAt,
+        resume: sanitizeResumeForClient(a.resume),
       });
     });
     userProfile = profile;

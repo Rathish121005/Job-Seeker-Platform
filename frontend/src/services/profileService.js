@@ -46,9 +46,40 @@ export const getResume = async () => {
   return response.data;
 };
 
+export const previewResume = async (mimeType) => {
+  try {
+    if (mimeType === 'application/pdf') {
+      const response = await api.get('/profile/resume/preview', { responseType: 'blob' });
+      return { previewType: 'pdf', blob: response.data };
+    }
+    const response = await api.get('/profile/resume/preview');
+    return response.data?.data;
+  } catch (error) {
+    if (error?.response?.data instanceof Blob && error.response.data.type?.includes('json')) {
+      try {
+        error.response.data = JSON.parse(await error.response.data.text());
+      } catch {
+        // Keep original error
+      }
+    }
+    throw error;
+  }
+};
+
 export const downloadResume = async () => {
-  const response = await api.get('/profile/resume/download', { responseType: 'blob' });
-  return response.data;
+  try {
+    const response = await api.get('/profile/resume/download', { responseType: 'blob' });
+    return response.data;
+  } catch (error) {
+    if (error?.response?.data instanceof Blob && error.response.data.type?.includes('json')) {
+      try {
+        error.response.data = JSON.parse(await error.response.data.text());
+      } catch {
+        // Keep original error
+      }
+    }
+    throw error;
+  }
 };
 
 export const deleteResume = async () => {

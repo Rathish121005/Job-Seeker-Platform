@@ -10,6 +10,7 @@ const {
   updateProfile,
   uploadResumeFile,
   getResume,
+  previewResume,
   downloadResume,
   deleteResume,
   getProfilePicture,
@@ -24,6 +25,7 @@ router.put('/me', uploadProfileAssets, updateProfile);
 router.get('/picture', getProfilePicture);
 router.post('/resume', uploadResume, uploadResumeFile);
 router.get('/resume', getResume);
+router.get('/resume/preview', previewResume);
 router.get('/resume/download', downloadResume);
 router.delete('/resume', deleteResume);
 

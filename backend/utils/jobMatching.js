@@ -1,45 +1,148 @@
 const mongoose = require('mongoose');
 const JobPreference = require('../models/JobPreference');
+const Profile = mongoose.models.Profile || require('../models/Profile');
 
 const EXPERIENCE_ORDER = ['Fresher', 'Entry Level', 'Mid Level', 'Senior Level'];
 
+const SKILL_ALIAS_MAP = {
+  js: 'javascript',
+  'java script': 'javascript',
+  javascript: 'javascript',
+  ts: 'typescript',
+  typescript: 'typescript',
+  java: 'java',
+  python: 'python',
+  py: 'python',
+  react: 'react',
+  reactjs: 'react',
+  'react.js': 'react',
+  node: 'node.js',
+  nodejs: 'node.js',
+  'node.js': 'node.js',
+  express: 'express.js',
+  expressjs: 'express.js',
+  'express.js': 'express.js',
+  next: 'next.js',
+  nextjs: 'next.js',
+  'next.js': 'next.js',
+  vue: 'vue.js',
+  vuejs: 'vue.js',
+  'vue.js': 'vue.js',
+  springboot: 'spring boot',
+  'spring-boot': 'spring boot',
+  'spring boot': 'spring boot',
+  mysql: 'mysql',
+  'my sql': 'mysql',
+  mongo: 'mongodb',
+  mongodb: 'mongodb',
+  postgres: 'postgresql',
+  postgresql: 'postgresql',
+  sql: 'sql',
+  html: 'html',
+  html5: 'html',
+  css: 'css',
+  css3: 'css',
+  tailwind: 'tailwind css',
+  tailwindcss: 'tailwind css',
+  'tailwind css': 'tailwind css',
+  rest: 'rest api',
+  'rest api': 'rest api',
+  'rest apis': 'rest api',
+  restful: 'rest api',
+  'restful api': 'rest api',
+  'restful apis': 'rest api',
+  'restful web service': 'rest api',
+  'restful web services': 'rest api',
+  git: 'git',
+  github: 'github',
+  docker: 'docker',
+  kubernetes: 'kubernetes',
+  k8s: 'kubernetes',
+  aws: 'aws',
+  'amazon web services': 'aws',
+  gcp: 'gcp',
+  'google cloud': 'gcp',
+  cicd: 'ci/cd',
+  'ci/cd': 'ci/cd',
+  'ci cd': 'ci/cd',
+};
+
+const normalizeSkillName = (skill) => {
+  const cleaned = String(skill || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+  if (!cleaned) return '';
+  if (SKILL_ALIAS_MAP[cleaned]) return SKILL_ALIAS_MAP[cleaned];
+  const compact = cleaned.replace(/[.\-_]/g, '');
+  if (SKILL_ALIAS_MAP[compact]) return SKILL_ALIAS_MAP[compact];
+  return cleaned;
+};
+
+const locationsMatch = (prefLocation, jobLocation) => {
+  const pref = String(prefLocation || '').trim().toLowerCase();
+  const jobLoc = String(jobLocation || '').trim().toLowerCase();
+  if (!pref || !jobLoc) return false;
+  if (jobLoc.includes(pref) || pref.includes(jobLoc)) return true;
+
+  const prefCity = pref.split(',')[0].trim();
+  const jobCity = jobLoc.split(',')[0].trim();
+  return Boolean(
+    prefCity &&
+      jobCity &&
+      prefCity.length >= 2 &&
+      jobCity.length >= 2 &&
+      (jobCity.includes(prefCity) || prefCity.includes(jobCity))
+  );
+};
+
 /**
- * Safely collects user skills and preferences from JobPreference and, if Member 3
- * has registered a Profile model/collection, merges its skills/resume/location fields.
+ * Safely collects user skills and preferences from JobPreference and Member 3's
+ * Profile model (manualSkills, extractedSkills, location, and resume metadata).
  */
 const getUserMatchingProfile = async (userId) => {
   if (!userId) return null;
 
-  const pref = await JobPreference.findOne({ userId }).lean();
-  let externalProfile = null;
+  const [pref, externalProfile] = await Promise.all([
+    JobPreference.findOne({ userId }).lean(),
+    Profile.findOne({ userId }).lean(),
+  ]);
 
-  // Gracefully read Member 3 Profile model if registered on Mongoose
-  if (mongoose.models.Profile) {
-    externalProfile = await mongoose.models.Profile.findOne({ userId }).lean();
-  }
-
-  const combinedSkills = new Set();
+  const combinedSkillsMap = new Map();
   const addSkills = (arr) => {
     if (Array.isArray(arr)) {
       arr.forEach((s) => {
         const cleaned = String(s || '').trim();
-        if (cleaned) combinedSkills.add(cleaned);
+        const key = normalizeSkillName(cleaned);
+        if (cleaned && key && !combinedSkillsMap.has(key)) {
+          combinedSkillsMap.set(key, cleaned);
+        }
       });
     }
   };
 
   addSkills(pref?.skills);
+  addSkills(externalProfile?.manualSkills);
+  addSkills(externalProfile?.extractedSkills);
   addSkills(externalProfile?.skills);
   addSkills(externalProfile?.resumeSkills);
 
   return {
-    skills: Array.from(combinedSkills),
+    skills: Array.from(combinedSkillsMap.values()),
     experienceLevel: pref?.experienceLevel || externalProfile?.experienceLevel || '',
     preferredLocation:
       pref?.preferredLocation || externalProfile?.preferredLocation || externalProfile?.location || '',
+    hasExplicitPreferenceLocation: Boolean(
+      pref?.preferredLocation || externalProfile?.preferredLocation
+    ),
     preferredJobType: pref?.preferredJobType || externalProfile?.preferredJobType || '',
     preferredWorkMode: pref?.preferredWorkMode || externalProfile?.preferredWorkMode || '',
-    resumeRef: externalProfile?.resumeUrl || externalProfile?.resumePath || externalProfile?.resumeName || '',
+    resumeRef:
+      externalProfile?.resume?.originalName ||
+      externalProfile?.resumeUrl ||
+      externalProfile?.resumePath ||
+      externalProfile?.resumeName ||
+      '',
   };
 };
 
@@ -68,7 +171,7 @@ const calculateJobMatch = (job, userProfile) => {
   const hasAnySignal =
     userSkills.length > 0 ||
     Boolean(userProfile.experienceLevel) ||
-    Boolean(userProfile.preferredLocation) ||
+    Boolean(userProfile.hasExplicitPreferenceLocation) ||
     Boolean(userProfile.preferredJobType) ||
     Boolean(userProfile.preferredWorkMode);
 
@@ -81,12 +184,14 @@ const calculateJobMatch = (job, userProfile) => {
     };
   }
 
-  const normalizedUserSkills = new Set(userSkills.map((s) => s.toLowerCase()));
+  const normalizedUserSkills = new Set(
+    userSkills.map((s) => normalizeSkillName(s)).filter(Boolean)
+  );
   const matchingSkills = [];
   const missingSkills = [];
 
   for (const skill of jobSkills) {
-    if (normalizedUserSkills.has(skill.toLowerCase())) {
+    if (normalizedUserSkills.has(normalizeSkillName(skill))) {
       matchingSkills.push(skill);
     } else {
       missingSkills.push(skill);
@@ -119,9 +224,7 @@ const calculateJobMatch = (job, userProfile) => {
   // 3. Location / Work mode (weight 10)
   if (userProfile.preferredLocation || userProfile.preferredWorkMode) {
     totalWeight += 10;
-    const prefLoc = (userProfile.preferredLocation || '').toLowerCase();
-    const jobLoc = (job?.location || '').toLowerCase();
-    const locMatch = prefLoc && jobLoc.includes(prefLoc);
+    const locMatch = locationsMatch(userProfile.preferredLocation, job?.location);
     const modeMatch =
       (userProfile.preferredWorkMode && job?.workMode === userProfile.preferredWorkMode) ||
       job?.workMode === 'Remote';
@@ -153,4 +256,5 @@ const calculateJobMatch = (job, userProfile) => {
 module.exports = {
   getUserMatchingProfile,
   calculateJobMatch,
+  normalizeSkillName,
 };

@@ -279,7 +279,7 @@ const DashboardOverview = ({
                 <span>My Skills &amp; Match</span>
               </Button>
             )}
-            <Link to="/saved-jobs">
+            <Link to="/profile#saved-jobs">
               <Button
                 variant="secondary"
                 size="sm"
@@ -546,7 +546,7 @@ const DashboardOverview = ({
 
               {savedJobs.length > 0 && (
                 <Link
-                  to="/saved-jobs"
+                  to="/profile#saved-jobs"
                   className="pt-2 border-t border-[#E7E0F5] flex items-center justify-between text-[12.5px] font-semibold text-[#7C3AED] hover:underline"
                 >
                   <span>

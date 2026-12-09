@@ -1,14 +1,31 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Award, Briefcase, Edit3, FolderGit2, GraduationCap, MapPin, Sparkles, User } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import {
+  Award,
+  Bookmark,
+  Briefcase,
+  Edit3,
+  FolderGit2,
+  GraduationCap,
+  MapPin,
+  Search,
+  Sparkles,
+  User,
+} from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import Loader from '../components/Loader';
 import Alert from '../components/Alert';
+import Badge from '../components/Badge';
 import Button from '../components/Button';
 import ResumeUpload from '../components/ResumeUpload';
 import ResumePreview from '../components/ResumePreview';
-import { PageTransition } from '../components/motion/MotionPrimitives';
+import JobCard from '../components/jobs/JobCard';
+import ApplyJobModal from '../components/jobs/ApplyJobModal';
+import {
+  JobCardSkeleton,
+  PageTransition,
+} from '../components/motion/MotionPrimitives';
 import {
   getProfile,
   getResume,
@@ -16,8 +33,9 @@ import {
   downloadResume,
   deleteResume,
 } from '../services/profileService';
+import savedJobService from '../services/savedJobService';
 import { extractApiError } from '../services/api';
-import { useAuth } from '../context/AuthContext';
+import { DASHBOARD_ROUTE, useAuth } from '../context/AuthContext';
 
 const InfoItem = ({ label, value }) => (
   value ? (
@@ -30,9 +48,14 @@ const InfoItem = ({ label, value }) => (
 
 const Profile = () => {
   const { user } = useAuth();
+  const location = useLocation();
   const [profile, setProfile] = useState(null);
   const [pictureUrl, setPictureUrl] = useState('');
   const [resumeData, setResumeData] = useState(null);
+  const [savedJobs, setSavedJobs] = useState([]);
+  const [loadingSavedJobs, setLoadingSavedJobs] = useState(true);
+  const [unsavingId, setUnsavingId] = useState(null);
+  const [applyModalJob, setApplyModalJob] = useState(null);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [alert, setAlert] = useState(null);
@@ -54,12 +77,35 @@ const Profile = () => {
         setProfile(result.data.profile);
         await refreshResume();
       } catch (error) {
-        setAlert({ type: 'error', message: extractApiError(error).message });
+        if (extractApiError(error).status !== 404) {
+          setAlert({ type: 'error', message: extractApiError(error).message });
+        }
       } finally {
         setLoading(false);
       }
     })();
+
+    (async () => {
+      setLoadingSavedJobs(true);
+      try {
+        const res = await savedJobService.getSavedJobs();
+        if (res?.success) {
+          setSavedJobs(res.jobs || []);
+        }
+      } catch (error) {
+        setAlert({ type: 'error', message: extractApiError(error).message });
+      } finally {
+        setLoadingSavedJobs(false);
+      }
+    })();
   }, []);
+
+  useEffect(() => {
+    if (!loading && location.hash === '#saved-jobs') {
+      const target = document.getElementById('saved-jobs');
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [loading, location.hash]);
 
   useEffect(() => {
     let active = true;
@@ -112,6 +158,47 @@ const Profile = () => {
     } finally {
       setDeleting(false);
     }
+  };
+
+  const handleRemoveSavedJob = async (job) => {
+    const jobId = job.id || job._id;
+    setUnsavingId(jobId);
+    setAlert(null);
+    try {
+      await savedJobService.unsaveJob(jobId);
+      setSavedJobs((prev) => prev.filter((item) => (item.id || item._id) !== jobId));
+      setAlert({
+        type: 'info',
+        message: `Removed "${job.title}" from your saved jobs.`,
+      });
+    } catch (error) {
+      setAlert({ type: 'error', message: extractApiError(error).message });
+    } finally {
+      setUnsavingId(null);
+    }
+  };
+
+  const handleSavedJobApplySuccess = (jobId, application) => {
+    setSavedJobs((prev) =>
+      prev.map((j) =>
+        (j.id || j._id) === jobId
+          ? {
+              ...j,
+              hasApplied: true,
+              applicationInfo: {
+                applicationId: application?._id,
+                status: application?.status || 'Applied',
+                appliedAt: application?.appliedAt,
+                resume: application?.resume || null,
+              },
+            }
+          : j
+      )
+    );
+    setAlert({
+      type: 'success',
+      message: 'Application submitted! Track its progress in My Applications.',
+    });
   };
 
   if (loading) return <Loader fullScreen message="Loading profile..." />;
@@ -306,8 +393,75 @@ const Profile = () => {
               </section>
             </>
           )}
+
+          {/* Saved Jobs Section */}
+          <section
+            id="saved-jobs"
+            className="rounded-[20px] border border-[#E7E0F5] bg-white p-5 sm:p-6 shadow-card space-y-4"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <h2 className="text-[17px] font-bold text-[#1A103D] flex items-center gap-2">
+                  <Bookmark className="w-5 h-5 text-[#7C3AED]" />
+                  <span>Saved Jobs</span>
+                </h2>
+                {!loadingSavedJobs && (
+                  <Badge variant="peach">{savedJobs.length} saved</Badge>
+                )}
+              </div>
+              <Link to={DASHBOARD_ROUTE}>
+                <Button type="button" variant="outline" size="sm">
+                  <Search className="w-4 h-4" />
+                  <span>Browse More Jobs</span>
+                </Button>
+              </Link>
+            </div>
+
+            {loadingSavedJobs ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-label="Loading saved jobs">
+                <JobCardSkeleton />
+                <JobCardSkeleton />
+              </div>
+            ) : savedJobs.length === 0 ? (
+              <div className="rounded-[16px] border border-dashed border-[#DDD6FE] bg-[#FBF9FF] p-6 text-center space-y-3">
+                <div className="w-11 h-11 rounded-[14px] bg-[#EDE9FE] text-[#7C3AED] flex items-center justify-center mx-auto">
+                  <Bookmark className="w-5 h-5" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[15px] font-bold text-[#1A103D]">No Saved Jobs Yet</p>
+                  <p className="text-[13.5px] text-[#5E547A] max-w-md mx-auto">
+                    Bookmark interesting roles while browsing so you can compare requirements and apply from your profile.
+                  </p>
+                </div>
+                <Link to={DASHBOARD_ROUTE} className="inline-block">
+                  <Button type="button" variant="primary" size="sm">
+                    Explore Jobs
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {savedJobs.map((job) => (
+                  <JobCard
+                    key={job.id || job._id}
+                    job={job}
+                    onToggleSave={handleRemoveSavedJob}
+                    onApply={(target) => setApplyModalJob(target)}
+                    savingId={unsavingId}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
         </PageTransition>
       </main>
+      <ApplyJobModal
+        job={applyModalJob}
+        user={user}
+        isOpen={Boolean(applyModalJob)}
+        onClose={() => setApplyModalJob(null)}
+        onSuccess={handleSavedJobApplySuccess}
+      />
       <Footer />
     </div>
   );

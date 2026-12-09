@@ -30,6 +30,19 @@ const statusHistorySchema = new mongoose.Schema(
   { _id: false }
 );
 
+const applicationResumeSchema = new mongoose.Schema(
+  {
+    originalName: { type: String, trim: true, required: true, maxlength: 255 },
+    storedName: { type: String, trim: true, required: true },
+    mimeType: { type: String, trim: true, required: true },
+    size: { type: Number, required: true, min: 1, max: 5 * 1024 * 1024 },
+    storageKey: { type: String, trim: true, required: true },
+    source: { type: String, enum: ['profile', 'custom'], default: 'profile' },
+    uploadedAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const applicationSchema = new mongoose.Schema(
   {
     userId: {
@@ -54,6 +67,7 @@ const applicationSchema = new mongoose.Schema(
       maxlength: [500, 'Resume reference cannot exceed 500 characters'],
       default: '',
     },
+    resume: applicationResumeSchema,
     applicantSnapshot: {
       name: { type: String, trim: true, default: '' },
       email: { type: String, trim: true, default: '' },
