@@ -31,6 +31,7 @@ import Footer from './components/Footer';
 import Loader from './components/Loader';
 import Button from './components/Button';
 import Alert from './components/Alert';
+import { MotionProvider } from './components/motion/MotionPrimitives';
 
 import { getProfile } from './services/profileService';
 import { extractApiError } from './services/api';
@@ -120,7 +121,7 @@ const ProfileCompletionGate = ({ children }) => {
 
   if (status === 'error') {
     return (
-      <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
+      <div className="min-h-screen flex flex-col bg-[#FDFBF7]">
         <Navbar />
 
         <main className="flex-1 flex items-center justify-center px-4 py-12">
@@ -150,7 +151,8 @@ const ProfileCompletionGate = ({ children }) => {
 
 const App = () => {
   return (
-    <AuthProvider>
+    <MotionProvider>
+      <AuthProvider>
       <BrowserRouter>
         <Routes>
           {/* Public Routes */}
@@ -246,6 +248,7 @@ const App = () => {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+    </MotionProvider>
   );
 };
 

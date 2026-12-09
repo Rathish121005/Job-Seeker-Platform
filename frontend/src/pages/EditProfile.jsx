@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import Alert from '../components/Alert';
 import Loader from '../components/Loader';
 import ProfileForm from '../components/ProfileForm';
+import { PageTransition } from '../components/motion/MotionPrimitives';
 import { getProfile, getProfilePicture, updateProfile } from '../services/profileService';
 import { extractApiError } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -77,14 +79,31 @@ const EditProfile = () => {
   if (loading) return <Loader fullScreen message="Loading profile..." />;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
+    <div className="min-h-screen flex flex-col bg-[#FDFBF7] relative overflow-x-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed top-20 -left-24 w-80 h-80 rounded-full bg-[#EDE9FE]/70 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed bottom-20 -right-24 w-80 h-80 rounded-full bg-[#FFEDD5]/70 blur-3xl"
+      />
       <Navbar />
-      <main className="flex-1 px-4 py-10">
-        <div className="mx-auto max-w-3xl space-y-6">
-          <h1 className="text-[28px] font-bold text-[#0F172A]">Edit profile</h1>
+      <main className="relative z-10 flex-1 px-4 py-10">
+        <PageTransition className="mx-auto max-w-3xl space-y-6">
+          <div className="space-y-1.5">
+            <Link
+              to="/profile"
+              className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#5E547A] hover:text-[#7C3AED]"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to Profile</span>
+            </Link>
+            <h1 className="font-display text-[28px] font-extrabold text-[#1A103D]">Edit profile</h1>
+          </div>
           {alert && <Alert type={alert.type} message={alert.message} onClose={() => setAlert(null)} />}
           {profile ? (
-            <div className="rounded-[12px] border border-[#E2E8F0] bg-white p-5 sm:p-7">
+            <div className="rounded-[24px] border border-[#E7E0F5] bg-white p-5 sm:p-8 shadow-card">
               <ProfileForm
                 initialValues={profile}
                 user={user}
@@ -97,7 +116,7 @@ const EditProfile = () => {
           ) : (
             <Alert type="info" message="No profile exists yet." />
           )}
-        </div>
+        </PageTransition>
       </main>
       <Footer />
     </div>

@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Lock, Mail } from 'lucide-react';
+import { Lock, Mail, Sparkles } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import Button from '../components/Button';
 import Input from '../components/Input';
 import Alert from '../components/Alert';
+import { MilestoneOrbBadge } from '../components/illustrations/CareerIllustrations';
+import { PageTransition } from '../components/motion/MotionPrimitives';
 import authService, { EMAIL_REGEX } from '../services/authService';
 import { extractApiError } from '../services/api';
 import { DASHBOARD_ROUTE, useAuth } from '../context/AuthContext';
@@ -95,17 +97,26 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#FDFBF7] via-[#F5F3FF] to-[#FFF1F2]/70 relative overflow-x-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed top-20 -left-24 w-80 h-80 rounded-full bg-[#A78BFA]/20 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed bottom-10 -right-24 w-80 h-80 rounded-full bg-[#FDBA74]/25 blur-3xl"
+      />
       <Navbar />
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10 sm:py-14">
-        <div className="w-full max-w-md space-y-6">
-          <div className="text-center space-y-2">
-            <h1 className="text-[28px] sm:text-[32px] font-bold text-[#0F172A] tracking-tight">
+      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-10 sm:py-14">
+        <PageTransition className="w-full max-w-md space-y-6">
+          <div className="text-center space-y-2.5">
+            <MilestoneOrbBadge icon={Sparkles} />
+            <h1 className="font-display text-[28px] sm:text-[34px] font-extrabold text-[#1A103D] tracking-tight pt-1">
               Welcome Back
             </h1>
-            <p className="text-[14px] sm:text-[15px] text-[#64748B]">
-              Sign in to access your Job Seeker Platform account.
+            <p className="text-[14px] sm:text-[15px] text-[#5E547A]">
+              Your next opportunity is waiting — sign in to continue your journey.
             </p>
           </div>
 
@@ -120,7 +131,7 @@ const Login = () => {
                     <Link
                       to="/verify-otp"
                       state={{ email: alert.email }}
-                      className="inline-flex items-center text-[13px] font-semibold text-[#2563EB] hover:underline"
+                      className="inline-flex items-center text-[13px] font-semibold text-[#7C3AED] hover:underline"
                     >
                       Verify Email Now &rarr;
                     </Link>
@@ -163,16 +174,16 @@ const Login = () => {
                     name="rememberMe"
                     checked={formData.rememberMe}
                     onChange={handleChange}
-                    className="w-4 h-4 rounded border-[#E2E8F0] text-[#2563EB] focus:ring-[#2563EB]"
+                    className="w-4 h-4 rounded border-[#E7E0F5] text-[#7C3AED] focus:ring-[#7C3AED]"
                   />
-                  <span className="text-[14px] text-[#64748B]">
+                  <span className="text-[14px] text-[#5E547A]">
                     Remember me for 7 days
                   </span>
                 </label>
 
                 <Link
                   to="/forgot-password"
-                  className="text-[14px] font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline"
+                  className="text-[14px] font-semibold text-[#7C3AED] hover:text-[#6D28D9] hover:underline"
                 >
                   Forgot Password?
                 </Link>
@@ -191,17 +202,17 @@ const Login = () => {
               </div>
             </form>
 
-            <div className="pt-4 border-t border-[#E2E8F0] text-center text-[14px] text-[#64748B]">
+            <div className="pt-4 border-t border-[#E7E0F5] text-center text-[14px] text-[#5E547A]">
               Don&apos;t have an account?{' '}
               <Link
                 to="/signup"
-                className="font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline"
+                className="font-semibold text-[#7C3AED] hover:text-[#6D28D9] hover:underline"
               >
                 Sign Up
               </Link>
             </div>
           </div>
-        </div>
+        </PageTransition>
       </main>
 
       <Footer />

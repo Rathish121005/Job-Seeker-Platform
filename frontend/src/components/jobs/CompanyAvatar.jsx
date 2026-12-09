@@ -1,22 +1,35 @@
 import { useState } from 'react';
 
+const AVATAR_GRADIENTS = [
+  'from-[#7C3AED] to-[#A855F7]',
+  'from-[#FB7185] to-[#F97316]',
+  'from-[#2D1B69] to-[#7C3AED]',
+  'from-[#EC4899] to-[#8B5CF6]',
+  'from-[#0EA5E9] to-[#7C3AED]',
+];
+
 /**
- * Displays company logo image when provided and valid, or a clean monogram avatar.
+ * Displays company logo image when provided and valid, or a gradient monogram avatar.
  */
 const CompanyAvatar = ({ company = 'Company', logoUrl = '', size = 'md' }) => {
   const [imgError, setImgError] = useState(false);
 
-  const initials = String(company)
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() || '')
-    .join('') || 'CO';
+  const cleanName = String(company).trim();
+  const initials =
+    cleanName
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((word) => word[0]?.toUpperCase() || '')
+      .join('') || 'CO';
+
+  const gradientIndex =
+    cleanName.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) %
+    AVATAR_GRADIENTS.length;
 
   const sizeClasses = {
-    sm: 'w-9 h-9 text-[13px] rounded-[8px]',
-    md: 'w-11 h-11 text-[14px] rounded-[10px]',
-    lg: 'w-14 h-14 text-[18px] rounded-[12px]',
+    sm: 'w-9 h-9 text-[13px] rounded-[10px]',
+    md: 'w-12 h-12 text-[15px] rounded-[14px]',
+    lg: 'w-16 h-16 text-[20px] rounded-[18px]',
   };
 
   if (logoUrl && !imgError) {
@@ -25,7 +38,7 @@ const CompanyAvatar = ({ company = 'Company', logoUrl = '', size = 'md' }) => {
         src={logoUrl}
         alt={`${company} logo`}
         onError={() => setImgError(true)}
-        className={`${sizeClasses[size] || sizeClasses.md} object-cover border border-[#E2E8F0] bg-[#FFFFFF] shrink-0`}
+        className={`${sizeClasses[size] || sizeClasses.md} object-cover border border-[#E7E0F5] bg-[#FFFFFF] shadow-sm shrink-0`}
       />
     );
   }
@@ -35,7 +48,7 @@ const CompanyAvatar = ({ company = 'Company', logoUrl = '', size = 'md' }) => {
       aria-hidden="true"
       className={`${
         sizeClasses[size] || sizeClasses.md
-      } bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] font-bold flex items-center justify-center shrink-0 select-none`}
+      } bg-gradient-to-br ${AVATAR_GRADIENTS[gradientIndex]} text-[#FFFFFF] font-display font-bold flex items-center justify-center shrink-0 select-none shadow-sm`}
     >
       {initials}
     </div>

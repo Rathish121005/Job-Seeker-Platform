@@ -1,4 +1,5 @@
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 /**
  * Shared Alert banner component for feedback, validation errors, and confirmations.
@@ -14,18 +15,18 @@ const Alert = ({
 
   const variants = {
     success: {
-      container: 'bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]',
-      iconColor: 'text-[#16A34A]',
+      container: 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]',
+      iconColor: 'text-[#10B981]',
       Icon: CheckCircle2,
     },
     error: {
-      container: 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]',
-      iconColor: 'text-[#DC2626]',
+      container: 'bg-[#FFF1F2] border-[#FECDD3] text-[#9F1239]',
+      iconColor: 'text-[#E11D48]',
       Icon: AlertCircle,
     },
     info: {
-      container: 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1D4ED8]',
-      iconColor: 'text-[#2563EB]',
+      container: 'bg-[#F5F3FF] border-[#DDD6FE] text-[#5B21B6]',
+      iconColor: 'text-[#7C3AED]',
       Icon: Info,
     },
   };
@@ -34,9 +35,12 @@ const Alert = ({
   const { Icon } = config;
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: -6, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
       role="alert"
-      className={`flex items-start gap-3 p-3.5 rounded-[8px] border text-[14px] ${config.container} ${className}`}
+      className={`flex items-start gap-3 p-4 rounded-[14px] border text-[14px] shadow-sm ${config.container} ${className}`}
     >
       <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${config.iconColor}`} />
       <div className="flex-1 leading-relaxed">
@@ -48,12 +52,12 @@ const Alert = ({
           type="button"
           onClick={onClose}
           aria-label="Dismiss notification"
-          className="text-current opacity-70 hover:opacity-100 transition-opacity p-0.5"
+          className="text-current opacity-70 hover:opacity-100 transition-opacity p-0.5 rounded-full hover:bg-black/5"
         >
           <X className="w-4 h-4" />
         </button>
       )}
-    </div>
+    </motion.div>
   );
 };
 

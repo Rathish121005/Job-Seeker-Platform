@@ -3,6 +3,7 @@ import { Upload } from 'lucide-react';
 import Button from './Button';
 import Alert from './Alert';
 import { uploadResume } from '../services/profileService';
+import { AnimatedProgressBar } from './motion/MotionPrimitives';
 
 const ResumeUpload = ({ hasResume = false, onUploaded }) => {
   const inputRef = useRef(null);
@@ -51,7 +52,12 @@ const ResumeUpload = ({ hasResume = false, onUploaded }) => {
         <Upload className="w-4 h-4" />
         {hasResume ? 'Replace resume' : 'Upload resume'}
       </Button>
-      {loading && <p className="text-[13px] text-[#64748B]">Uploading: {progress}%</p>}
+      {loading && (
+        <div className="space-y-1.5 max-w-xs">
+          <p className="text-[13px] font-medium text-[#5E547A]">Uploading: {progress}%</p>
+          <AnimatedProgressBar percentage={progress} heightClass="h-2" />
+        </div>
+      )}
     </div>
   );
 };
