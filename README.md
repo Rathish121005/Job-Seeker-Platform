@@ -287,4 +287,3 @@ All `/api/saved-jobs/*` routes require authentication (`protect`).
 - **File Upload Validation**: Validates both MIME types and file signatures for profile images (`JPG`, `PNG`, `WebP` ≤ 2 MB) and resumes (`PDF`, `DOCX` ≤ 5 MB).
 - **Accessible Motion**: All frontend animations respect OS reduced-motion settings automatically via Framer Motion's `MotionConfig` and CSS `@media (prefers-reduced-motion: reduce)`.
 ```
-
